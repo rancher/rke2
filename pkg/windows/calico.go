@@ -428,15 +428,16 @@ func runConfd(ctx context.Context, config *CalicoConfig, logPath string) {
 	}
 
 	args := []string{
-		"-confd",
-		fmt.Sprintf("-confd-confdir=%s", filepath.Join(config.CNIBinDir, "confd")),
+		"component",
+		"confd",
+		fmt.Sprintf("--confd-confdir=%s", filepath.Join(config.CNIBinDir, "confd")),
 	}
 	logrus.Infof("Confd Envs: %s", append(generateGeneralCalicoEnvs(config), specificEnvs...))
 
 	for {
 		logrus.Infof("Confd logging to %s", logPath)
 		outputFile := logging.GetLogger(logPath, 50)
-		cmd := exec.CommandContext(ctx, "calico-node.exe", args...)
+		cmd := exec.CommandContext(ctx, "calico.exe", args...)
 		cmd.Env = append(generateGeneralCalicoEnvs(config), specificEnvs...)
 		cmd.Stdout = outputFile
 		cmd.Stderr = outputFile
@@ -471,7 +472,8 @@ func runFelix(ctx context.Context, config *CalicoConfig, logPath string) {
 	}
 
 	args := []string{
-		"-felix",
+		"component",
+		"felix"
 	}
 
 	logrus.Infof("Felix Envs: %s", append(generateGeneralCalicoEnvs(config), specificEnvs...))
@@ -479,7 +481,7 @@ func runFelix(ctx context.Context, config *CalicoConfig, logPath string) {
 	for {
 		logrus.Infof("Felix logging to %s", logPath)
 		outputFile := logging.GetLogger(logPath, 50)
-		cmd := exec.CommandContext(ctx, "calico-node.exe", args...)
+		cmd := exec.CommandContext(ctx, "calico.exe", args...)
 		cmd.Env = append(generateGeneralCalicoEnvs(config), specificEnvs...)
 		cmd.Stdout = outputFile
 		cmd.Stderr = outputFile
@@ -518,11 +520,14 @@ func startCalico(ctx context.Context, config *CalicoConfig, logPath string) erro
 	}
 
 	args := []string{
-		"-startup",
+		"component",
+		"node",
+		"startup".
+		"--complete-startup"
 	}
 	logrus.Infof("Calico Envs: %s", append(generateGeneralCalicoEnvs(config), specificEnvs...))
 	logrus.Infof("Calico logging to %s", logPath)
-	cmd := exec.CommandContext(ctx, "calico-node.exe", args...)
+	cmd := exec.CommandContext(ctx, "calico.exe", args...)
 	cmd.Env = append(generateGeneralCalicoEnvs(config), specificEnvs...)
 	cmd.Stdout = outputFile
 	cmd.Stderr = outputFile
