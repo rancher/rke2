@@ -472,7 +472,7 @@ func runFelix(ctx context.Context, config *CalicoConfig, logPath string) {
 
 	args := []string{
 		"component",
-		"felix"
+		"felix",
 	}
 
 	logrus.Infof("Felix Envs: %s", append(generateGeneralCalicoEnvs(config), specificEnvs...))
@@ -521,8 +521,8 @@ func startCalico(ctx context.Context, config *CalicoConfig, logPath string) erro
 	args := []string{
 		"component",
 		"node",
-		"startup".
-		"--complete-startup"
+		"startup",
+		"--complete-startup",
 	}
 	logrus.Infof("Calico Envs: %s", append(generateGeneralCalicoEnvs(config), specificEnvs...))
 	logrus.Infof("Calico logging to %s", logPath)
