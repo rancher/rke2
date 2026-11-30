@@ -80,7 +80,6 @@ jobs:
           - release-1.37
           - release-1.36
           - release-1.35
-          - release-1.34
     steps:
       - name: "Read Secrets"
         uses: rancher-eio/read-vault-secrets@dfae8acd43a9e170fca5f90168da22f814fe4e9a # main
