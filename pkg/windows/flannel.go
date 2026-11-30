@@ -25,10 +25,9 @@ import (
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
+	"k8s.io/utils/ptr"
 
 	hostlocaldisk "github.com/containernetworking/plugins/plugins/ipam/host-local/backend/disk"
-
-	"k8s.io/utils/pointer"
 )
 
 var (
@@ -240,7 +239,7 @@ func (f *Flannel) createKubeConfigAndClient(ctx context.Context, restConfig *res
 	req := authv1.TokenRequest{
 		Spec: authv1.TokenRequestSpec{
 			Audiences:         []string{version.Program},
-			ExpirationSeconds: pointer.Int64(60 * 60 * 24 * 365),
+			ExpirationSeconds: ptr.To(int64(60 * 60 * 24 * 365)),
 		},
 	}
 
