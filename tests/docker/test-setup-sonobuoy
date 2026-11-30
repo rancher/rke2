@@ -24,7 +24,10 @@ fi
 
 export sonobuoySerialArgs=(
     --e2e-focus='(\[Serial\].*\[Conformance\]|\[Conformance\].*\[Serial\])'
-    --e2e-skip='validates that there exists conflict between pods with same hostPort and protocol but one using 0\.0\.0\.0 hostIP'
+    # Skip two specs with long waits: HostPort conflict and taint eviction cancellation.
+    # https://github.com/kubernetes/kubernetes/blob/master/test/e2e/scheduling/predicates.go#L706
+    # https://github.com/kubernetes/kubernetes/blob/master/test/e2e/node/taints.go#L284
+    --e2e-skip='validates that there exists conflict between pods with same hostPort and protocol but one using 0\.0\.0\.0 hostIP|\[sig-node\] NoExecuteTaintManager Single Pod removing taint cancels eviction'
 )
 
 start-test() {
