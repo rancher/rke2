@@ -27,9 +27,8 @@ import (
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
+	"k8s.io/utils/ptr"
 	"sigs.k8s.io/yaml"
-
-	"k8s.io/utils/pointer"
 )
 
 var (
@@ -239,7 +238,7 @@ func (c *Calico) createKubeConfigAndClient(ctx context.Context, restConfig *rest
 	req := authv1.TokenRequest{
 		Spec: authv1.TokenRequestSpec{
 			Audiences:         []string{version.Program},
-			ExpirationSeconds: pointer.Int64(60 * 60 * 24 * 365),
+			ExpirationSeconds: ptr.To(int64(60 * 60 * 24 * 365)),
 		},
 	}
 
@@ -428,15 +427,16 @@ func runConfd(ctx context.Context, config *CalicoConfig, logPath string) {
 	}
 
 	args := []string{
-		"-confd",
-		fmt.Sprintf("-confd-confdir=%s", filepath.Join(config.CNIBinDir, "confd")),
+		"component",
+		"confd",
+		fmt.Sprintf("--confd-confdir=%s", filepath.Join(config.CNIBinDir, "confd")),
 	}
 	logrus.Infof("Confd Envs: %s", append(generateGeneralCalicoEnvs(config), specificEnvs...))
 
 	for {
 		logrus.Infof("Confd logging to %s", logPath)
 		outputFile := logging.GetLogger(logPath, 50)
-		cmd := exec.CommandContext(ctx, "calico-node.exe", args...)
+		cmd := exec.CommandContext(ctx, "calico.exe", args...)
 		cmd.Env = append(generateGeneralCalicoEnvs(config), specificEnvs...)
 		cmd.Stdout = outputFile
 		cmd.Stderr = outputFile
@@ -471,7 +471,8 @@ func runFelix(ctx context.Context, config *CalicoConfig, logPath string) {
 	}
 
 	args := []string{
-		"-felix",
+		"component",
+		"felix",
 	}
 
 	logrus.Infof("Felix Envs: %s", append(generateGeneralCalicoEnvs(config), specificEnvs...))
@@ -479,7 +480,7 @@ func runFelix(ctx context.Context, config *CalicoConfig, logPath string) {
 	for {
 		logrus.Infof("Felix logging to %s", logPath)
 		outputFile := logging.GetLogger(logPath, 50)
-		cmd := exec.CommandContext(ctx, "calico-node.exe", args...)
+		cmd := exec.CommandContext(ctx, "calico.exe", args...)
 		cmd.Env = append(generateGeneralCalicoEnvs(config), specificEnvs...)
 		cmd.Stdout = outputFile
 		cmd.Stderr = outputFile
@@ -518,11 +519,14 @@ func startCalico(ctx context.Context, config *CalicoConfig, logPath string) erro
 	}
 
 	args := []string{
-		"-startup",
+		"component",
+		"node",
+		"startup",
+		"--complete-startup",
 	}
 	logrus.Infof("Calico Envs: %s", append(generateGeneralCalicoEnvs(config), specificEnvs...))
 	logrus.Infof("Calico logging to %s", logPath)
-	cmd := exec.CommandContext(ctx, "calico-node.exe", args...)
+	cmd := exec.CommandContext(ctx, "calico.exe", args...)
 	cmd.Env = append(generateGeneralCalicoEnvs(config), specificEnvs...)
 	cmd.Stdout = outputFile
 	cmd.Stderr = outputFile
