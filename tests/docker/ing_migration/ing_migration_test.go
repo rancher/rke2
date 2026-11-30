@@ -289,10 +289,12 @@ spec:
 		})
 		It("should have traefik is the only ingressClass and marked as default", func() {
 			cmd := `kubectl get ingressclass -o 'custom-columns=NAME:.metadata.name,CONTROLLER:.spec.controller,DEFAULT:.metadata.annotations.ingressclass\.kubernetes\.io/is-default-class' --kubeconfig=` + tc.KubeconfigFile
-			res, err := docker.RunCommand(cmd)
-			Expect(err).NotTo(HaveOccurred(), "failed to get ingressclass:"+res)
-			Expect(res).NotTo(MatchRegexp(`nginx\s+k8s\.io\/ingress-nginx`), "ingress-nginx ingressclass was still found")
-			Expect(res).To(MatchRegexp(`traefik\s+traefik\.io\/ingress-controller\s+true`), "traefik ingressclass not found or not marked default")
+			Eventually(func(g Gomega) {
+				res, err := docker.RunCommand(cmd)
+				g.Expect(err).NotTo(HaveOccurred(), "failed to get ingressclass:"+res)
+				g.Expect(res).NotTo(MatchRegexp(`nginx\s+k8s\.io\/ingress-nginx`), "ingress-nginx ingressclass was still found")
+				g.Expect(res).To(MatchRegexp(`traefik\s+traefik\.io\/ingress-controller\s+true`), "traefik ingressclass not found or not marked default")
+			}, "30s", "5s").Should(Succeed())
 		})
 	})
 	Context("traefik takes over original ingress resources", func() {
