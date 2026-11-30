@@ -27,9 +27,8 @@ import (
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
+	"k8s.io/utils/ptr"
 	"sigs.k8s.io/yaml"
-
-	"k8s.io/utils/pointer"
 )
 
 var (
@@ -239,7 +238,7 @@ func (c *Calico) createKubeConfigAndClient(ctx context.Context, restConfig *rest
 	req := authv1.TokenRequest{
 		Spec: authv1.TokenRequestSpec{
 			Audiences:         []string{version.Program},
-			ExpirationSeconds: pointer.Int64(60 * 60 * 24 * 365),
+			ExpirationSeconds: ptr.To(int64(60 * 60 * 24 * 365)),
 		},
 	}
 
