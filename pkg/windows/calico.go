@@ -429,7 +429,7 @@ func runConfd(ctx context.Context, config *CalicoConfig, logPath string) {
 	args := []string{
 		"component",
 		"confd",
-		fmt.Sprintf("--confd-confdir=%s", filepath.Join(config.CNIBinDir, "confd")),
+		fmt.Sprintf("--confdir=%s", filepath.Join(config.CNIBinDir, "confd")),
 	}
 	logrus.Infof("Confd Envs: %s", append(generateGeneralCalicoEnvs(config), specificEnvs...))
 
