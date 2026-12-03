@@ -37,12 +37,17 @@ jobs:
           build/images/rke2-images.linux-amd64.tar.zst
           build/images/rke2-test-*.tar
   test-conformance:
-    runs-on: runs-on,runner=8cpu-linux-x64,run-id=${{ github.run_id }},image=ubuntu24-full-x64,hdd=64
+    runs-on: runs-on,runner=${{ matrix.runner }},run-id=${{ github.run_id }},image=ubuntu24-full-x64,hdd=64
     needs: build-amd64
     strategy:
       fail-fast: false
       matrix:
-        suite: [parallel, serial]
+        include:
+          - suite: parallel
+            runner: 16cpu-linux-x64
+            workers: '15'
+          - suite: serial
+            runner: 8cpu-linux-x64
     steps:
     - name: Checkout code
       uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
@@ -65,6 +70,7 @@ jobs:
     - name: Test Conformance
       env:
         SONOBUOY_SUITE: ${{ matrix.suite }}
+        SONOBUOY_PARALLEL_WORKERS: ${{ matrix.workers }}
       run: make in-docker-test-conformance
     - name: Prepare Test Logs on Failure
       if: ${{ failure() }}
