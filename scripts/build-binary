@@ -91,8 +91,12 @@ if type -a go-assert-static.sh >/dev/null 2>&1; then
 fi
 
 if [ "${GOARCH}" = "amd64" ]; then
-    # assert that rke2 is built with the FIPS 140-3 validated Go Cryptographic Module
-    if type -a go-assert-boring.sh >/dev/null 2>&1; then
-        go-assert-boring.sh bin/${PROG}
+    # assert that rke2 is built with the FIPS 140-3 validated Go Cryptographic
+    # Module. Checked inline (rather than via the hardened-build-base image's
+    # go-assert-boring.sh, which may still validate the old goboring symbols)
+    # so this does not depend on that image's release cadence.
+    if ! go version -m bin/${PROG} | grep -qE '^[[:space:]]*build[[:space:]]+GOFIPS140='; then
+        echo "bin/${PROG}: missing GOFIPS140 build info" >&2
+        exit 1
     fi
 fi
