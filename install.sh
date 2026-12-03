@@ -437,6 +437,9 @@ download_airgap_tarball() {
 # calculated by CI when the file was uploaded.
 verify_airgap_tarball() {
     if [ -z "${AIRGAP_CHECKSUM_EXPECTED}" ]; then
+        if [ -f "${TMP_AIRGAP_TARBALL}" ]; then
+            fatal "missing SHA256 checksum for airgap image archive"
+        fi
         return
     fi
     info "verifying airgap tarball"
