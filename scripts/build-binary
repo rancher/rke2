@@ -75,9 +75,10 @@ SQLITE_CGO_CFLAGS="
     -DSQLITE_WITHOUT_ZONEMALLOC
 "
 
-# passing boringcrypto to GOEXPERIMENT variable to build with goboring library
+# GOFIPS140 selects and statically links in the CMVP-validated Go Cryptographic
+# Module, enabling FIPS 140-3 mode by default (replaces GOEXPERIMENT=boringcrypto).
 CGO_ENABLED=1 CGO_CFLAGS="${SQLITE_CGO_CFLAGS}" \
-GOEXPERIMENT=boringcrypto go build \
+GOFIPS140=certified go build \
     -tags "${GO_BUILDTAGS} ${SQLITE_TAGS}" \
     ${GO_GCFLAGS} ${GO_BUILD_FLAGS} \
     -o bin/${PROG} \
@@ -90,7 +91,7 @@ if type -a go-assert-static.sh >/dev/null 2>&1; then
 fi
 
 if [ "${GOARCH}" = "amd64" ]; then
-    # assert that rke2 is linked to goboring
+    # assert that rke2 is built with the FIPS 140-3 validated Go Cryptographic Module
     if type -a go-assert-boring.sh >/dev/null 2>&1; then
         go-assert-boring.sh bin/${PROG}
     fi
