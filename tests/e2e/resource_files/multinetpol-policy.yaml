@@ -1,0 +1,20 @@
+apiVersion: k8s.cni.cncf.io/v1beta1
+kind: MultiNetworkPolicy
+metadata:
+  name: mnp-allow-selected-clients
+  annotations:
+    k8s.v1.cni.cncf.io/policy-for: default/mnp-macvlan
+spec:
+  podSelector:
+    matchLabels:
+      app: mnp-server
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          mnp-access: allowed
+    ports:
+    - protocol: TCP
+      port: 8080

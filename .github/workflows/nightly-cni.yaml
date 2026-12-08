@@ -7,6 +7,8 @@ on:
     paths:
       - '.github/workflows/nightly-cni.yaml'
       - 'tests/e2e/cni/**'
+      - 'tests/e2e/multinetpol/**'
+      - 'tests/e2e/resource_files/multinetpol-*.yaml'
       - 'tests/e2e/clusterloadbalancer/**'
       - 'tests/e2e/kubevip/**'
       - 'tests/e2e/scripts/loadbalancer_setup.sh'
@@ -105,3 +107,73 @@ jobs:
       working-directory: tests/e2e/${{ matrix.test }}
       run: |
         go test -timeout=45m ./${{ matrix.test }}_test.go -ci -local -cni=${{ matrix.cni }} -filter=${{ matrix.filter }} -ginkgo.v -test.v
+
+  e2e-multinetpol:
+    name: "Nightly Multus MultiNetworkPolicy Test"
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+    - name: "Checkout"
+      # https://github.com/actions/checkout/releases
+      uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      with: {fetch-depth: 1}
+    - name: Remove Unnecessary Tools
+      run: |
+        sudo rm -rf \
+          /home/linuxbrew \
+          /home/packer \
+          /opt/az \
+          /opt/microsoft \
+          /usr/lib/firefox \
+          /usr/lib/google-cloud-sdk \
+          /usr/local/julia* \
+          /usr/local/share/boost \
+          /usr/local/share/chromium \
+          /usr/local/share/powershell \
+          /usr/share/az* \
+          /usr/share/dotnet \
+          /usr/share/miniconda \
+          /usr/share/swift
+        df -khl
+    - name: Set up vagrant and libvirt
+      uses: ./.github/actions/vagrant-setup
+    - name: Vagrant R/W Cache
+      if: github.ref == 'refs/heads/master'
+      # https://github.com/actions/cache/releases
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+            ~/.vagrant.d/boxes
+        key: vagrant-box-ubuntu-2404
+    - name: Vagrant Read Cache
+      if: github.ref != 'refs/heads/master'
+      # https://github.com/actions/cache/releases
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+            ~/.vagrant.d/boxes
+        key: vagrant-box-ubuntu-2404
+
+    - name: Install Go
+      uses: ./.github/actions/setup-go
+    - name: Install Kubectl
+      uses: ./.github/actions/install-kubectl
+    - name: Download RKE2 Binary and Runtime Image
+      # https://github.com/actions/download-artifact/releases
+      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+      with:
+        name: rke2-test-artifacts
+        path: ${{ github.workspace }}/artifacts
+    - name: Place the artifacts back and compute sha256sum
+      run: |
+        repo_root="${GITHUB_WORKSPACE}"
+        mkdir -p "${repo_root}/dist/artifacts"
+        mkdir -p "${repo_root}/build/images"
+        mv "${repo_root}/artifacts"/rke2-* "${repo_root}/build/images/"
+        mv "${repo_root}/artifacts"/rke2.*-amd64.tar.gz "${repo_root}/dist/artifacts/"
+        sha256sum "${repo_root}/dist/artifacts/rke2.linux-amd64.tar.gz" > "${repo_root}/dist/artifacts/sha256sum-amd64.txt"
+    - name: "Run multus multi-networkpolicy test"
+      working-directory: tests/e2e/multinetpol
+      run: |
+        go test -timeout=45m ./multinetpol_test.go -ci -local -ginkgo.v -test.v
