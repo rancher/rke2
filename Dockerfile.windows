@@ -5,7 +5,7 @@ RUN apk --no-cache add \
     unzip
 
 # Build environment
-FROM rancher/hardened-build-base:v1.26.11b1 AS build-env
+FROM rancher/hardened-build-base:v1.26.12b1 AS build-env
 ARG BUILDARCH
 ENV ARCH $BUILDARCH
 RUN apk update
@@ -24,10 +24,10 @@ RUN set -x && \
     file \
     bash \
     py-pip
-RUN KUBECTL_VERSION=v1.35.11 && \
+RUN KUBECTL_VERSION=v1.35.12 && \
     case "${ARCH}" in \
-        amd64) KUBECTL_SHA256="eeddea383a302f9a633a292af1d886054c7cf152fb407f827f12bfe286dc46d6" ;; \
-        arm64) KUBECTL_SHA256="eeddea383a302f9a633a292af1d886054c7cf152fb407f827f12bfe286dc46d6" ;; \
+        amd64) KUBECTL_SHA256="8f92535a14b567adbda5b48f8192105ad42f53027d9b5f9edb869451809917e6" ;; \
+        arm64) KUBECTL_SHA256="8f92535a14b567adbda5b48f8192105ad42f53027d9b5f9edb869451809917e6" ;; \
         *) echo "Unsupported architecture for kubectl: ${ARCH}" && exit 1 ;; \
     esac && \
     cd /tmp && \
@@ -80,10 +80,10 @@ RUN curl -fsSLO https://github.com/containernetworking/plugins/releases/download
     echo "df2664a53c722e29257136ef25151d4237f0e948c2a02a2e45bd6b5b225814b0  cni-plugins-windows-amd64-${CNI_PLUGIN_VERSION}.tgz" | sha256sum -c -
 
 RUN case "${KUBERNETES_VERSION}" in \
-        v1.35.11) \
-            KUBECTL_SHA256="5716da856ab16cf7d14a3b3b05582d531e8a324c3f4a21f844fdeb8bfd80b77f" && \
-            KUBELET_SHA256="c57c2caeb8e6be682d1a8abc0c2aced98a29f0688f5649e7fa0ffc92eb999999" && \
-            KUBE_PROXY_SHA256="94b316258563a611784941291a2084d012a2a38047e48ea3ea63876602e430a4"; \
+        v1.35.12) \
+            KUBECTL_SHA256="df17980a56974926afe33c0389438ec1a189c2e47ae88c94804173ee05ec1e90" && \
+            KUBELET_SHA256="4c7a0e177df4d530cbb35497f9bb29ec690b4fa51979695e14c4dd71eb7b6388" && \
+            KUBE_PROXY_SHA256="0df2bb18ca623142b504d15bcf4415d5cc77f3f1c13766e6c74de3642811d364"; \
             ;; \
         *) echo "Unsupported KUBERNETES_VERSION for pinned Windows binaries: ${KUBERNETES_VERSION}" && exit 1 ;; \
     esac && \
