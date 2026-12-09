@@ -53,9 +53,9 @@ xargs -n1 -t $PULL_CMD << EOF > $BUILD_DIR/images-traefik.txt
 EOF
 
 xargs -n1 -t $PULL_CMD_CORE << EOF > $BUILD_DIR/images-canal.txt
-    ${REGISTRY}/rancher/hardened-cni-plugins:v1.10.0-build20261126
-    ${REGISTRY}/rancher/hardened-calico:v3.33.1-build20261130
-    ${REGISTRY}/rancher/hardened-flannel:v0.28.11-build20261126
+    ${REGISTRY}/rancher/hardened-cni-plugins:v1.10.0-build20261209
+    ${REGISTRY}/rancher/hardened-calico:v3.33.1-build20261209
+    ${REGISTRY}/rancher/hardened-flannel:v0.28.11-build20261209
 EOF
 
 xargs -n1 -t $PULL_CMD << EOF > $BUILD_DIR/images-cilium.txt
@@ -69,19 +69,19 @@ xargs -n1 -t $PULL_CMD << EOF > $BUILD_DIR/images-cilium.txt
     ${REGISTRY}/rancher/mirrored-cilium-operator-aws:v1.20.5
     ${REGISTRY}/rancher/mirrored-cilium-operator-azure:v1.20.5
     ${REGISTRY}/rancher/mirrored-cilium-operator-generic:v1.20.5
-    ${REGISTRY}/rancher/hardened-cni-plugins:v1.10.0-build20261126
+    ${REGISTRY}/rancher/hardened-cni-plugins:v1.10.0-build20261209
 EOF
 
 if [ "${REGISTRY}" != "docker.io" ]; then
 xargs -n1 -t $PULL_CMD << EOF > $BUILD_DIR/images-calico.txt
-    ${REGISTRY}/rancher/hardened-calico-operator:v1.44.1-build20261118
-    ${REGISTRY}/rancher/hardened-calico-calico:v3.33.1-build20261130
-    ${REGISTRY}/rancher/hardened-calico-node:v3.33.1-build20261130
-    ${REGISTRY}/rancher/hardened-calico-envoy-gateway:v3.33.1-build20261130
-    ${REGISTRY}/rancher/hardened-calico-envoy-proxy:v3.33.1-build20261130
-    ${REGISTRY}/rancher/hardened-calico-envoy-ratelimit:v3.33.1-build20261130
-    ${REGISTRY}/rancher/hardened-calico-third-party-cni-plugins:v3.33.1-build20261130
-    ${REGISTRY}/rancher/hardened-calico-whisker:v3.33.1-build20261130
+    ${REGISTRY}/rancher/hardened-calico-operator:v1.44.1-build20261208
+    ${REGISTRY}/rancher/hardened-calico-calico:v3.33.1-build20261209
+    ${REGISTRY}/rancher/hardened-calico-node:v3.33.1-build20261209
+    ${REGISTRY}/rancher/hardened-calico-envoy-gateway:v3.33.1-build20261209
+    ${REGISTRY}/rancher/hardened-calico-envoy-proxy:v3.33.1-build20261209
+    ${REGISTRY}/rancher/hardened-calico-envoy-ratelimit:v3.33.1-build20261209
+    ${REGISTRY}/rancher/hardened-calico-third-party-cni-plugins:v3.33.1-build20261209
+    ${REGISTRY}/rancher/hardened-calico-whisker:v3.33.1-build20261209
 EOF
 else
 xargs -n1 -t $PULL_CMD << EOF > $BUILD_DIR/images-calico.txt
@@ -128,11 +128,11 @@ EOF
 fi
 
 xargs -n1 -t $PULL_CMD << EOF > $BUILD_DIR/images-multus.txt
-    ${REGISTRY}/rancher/hardened-multus-cni:v4.3.2-build20261126
-    ${REGISTRY}/rancher/hardened-multus-thick:v4.3.2-build20261126
-    ${REGISTRY}/rancher/hardened-multus-dynamic-networks-controller:v0.3.9-build20261120
-    ${REGISTRY}/rancher/hardened-cni-plugins:v1.10.0-build20261126
-    ${REGISTRY}/rancher/hardened-whereabouts:v0.9.4-build20261127
+    ${REGISTRY}/rancher/hardened-multus-cni:v4.3.2-build20261208
+    ${REGISTRY}/rancher/hardened-multus-thick:v4.3.2-build20261208
+    ${REGISTRY}/rancher/hardened-multus-dynamic-networks-controller:v0.3.9-build20261208
+    ${REGISTRY}/rancher/hardened-cni-plugins:v1.10.0-build20261209
+    ${REGISTRY}/rancher/hardened-whereabouts:v0.9.4-build20261208
     ${REGISTRY}/rancher/mirrored-library-busybox:1.38.0
 EOF
 
@@ -148,8 +148,8 @@ xargs -n1 -t $PULL_CMD << EOF > $BUILD_DIR/images-harvester.txt
 EOF
 
 xargs -n1 -t $PULL_CMD << EOF > $BUILD_DIR/images-flannel.txt
-    ${REGISTRY}/rancher/hardened-flannel:v0.28.11-build20261126
-    ${REGISTRY}/rancher/hardened-cni-plugins:v1.10.0-build20261126
+    ${REGISTRY}/rancher/hardened-flannel:v0.28.11-build20261209
+    ${REGISTRY}/rancher/hardened-cni-plugins:v1.10.0-build20261209
 EOF
 
 # Continue to provide a legacy airgap archive set with the default CNI images
