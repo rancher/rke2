@@ -41,7 +41,7 @@ sources:
       token: '{{ requiredEnv .github.token }}'
       versionfilter:
         kind: "regex"
-        pattern: '^v1\.4\.\d+-build\d+$'
+        pattern: '^v1\.6\.\d+-build\d+$'
   hardenedContainerd:
     name: "Latest hardened-containerd build"
     kind: "githubrelease"
