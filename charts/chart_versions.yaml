@@ -2,7 +2,7 @@ charts:
   - version: 1.20.505
     filename: /charts/rke2-cilium.yaml
     bootstrap: true
-  - version: 3.33.111-build20261209
+  - version: 3.33.112-build20261209
     filename: /charts/rke2-canal.yaml
     bootstrap: true
   - version: 3.33.106
