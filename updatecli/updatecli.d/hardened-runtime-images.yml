@@ -33,7 +33,7 @@ sources:
           pattern: ':-v(\d+\.\d+)\.'
           captureindex: 1
   hardenedRunc:
-    name: "Latest hardened-runc 1.4 build"
+    name: "Latest hardened-runc 1.6 build"
     kind: "githubrelease"
     spec:
       owner: "rancher"
@@ -41,7 +41,7 @@ sources:
       token: '{{ requiredEnv .github.token }}'
       versionfilter:
         kind: "regex"
-        pattern: '^v1\.4\.\d+-build\d+$'
+        pattern: '^v1\.6\.\d+-build\d+$'
   hardenedContainerd:
     name: "Latest hardened-containerd 2.2 build"
     kind: "githubrelease"
