@@ -1,5 +1,5 @@
 charts:
-  - version: 1.20.504
+  - version: 1.20.505
     filename: /charts/rke2-cilium.yaml
     bootstrap: true
   - version: 3.33.111-build20261209
