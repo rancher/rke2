@@ -5,7 +5,7 @@ RUN apk --no-cache add \
     unzip
 
 # Build environment
-FROM rancher/hardened-build-base:v1.26.11b1 AS build-env
+FROM rancher/hardened-build-base:v1.26.12b1 AS build-env
 ARG BUILDARCH
 ENV ARCH $BUILDARCH
 RUN apk update
@@ -24,8 +24,8 @@ RUN set -x && \
     file \
     bash \
     py-pip
-RUN KUBECTL_VERSION=v1.36.7 && \
-    KUBECTL_SHA256="b08f96b43904747897fe569b3c51056b00ddfc67847f6db1bf9fe0c9583a2d26" ;; \
+RUN KUBECTL_VERSION=v1.36.8 && \
+    KUBECTL_SHA256="ce77dd448bc306a1dee7b5913fa805b2dd1d6039340b8032b17be1b1c0c79f4d" ;; \
     cd /tmp && \
     curl -fsSL https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl -o kubectl && \
     echo "${KUBECTL_SHA256}  kubectl" | sha256sum -c - && \
@@ -76,10 +76,10 @@ RUN curl -fsSLO https://github.com/containernetworking/plugins/releases/download
     echo "df2664a53c722e29257136ef25151d4237f0e948c2a02a2e45bd6b5b225814b0  cni-plugins-windows-amd64-${CNI_PLUGIN_VERSION}.tgz" | sha256sum -c -
 
 RUN case "${KUBERNETES_VERSION}" in \
-        v1.36.7) \
-            KUBECTL_SHA256="68d9e76bca751214a5757a6903b24e490e448f6510fc8a47906b787c98823e0a" && \
-            KUBELET_SHA256="0acd17845aa6671393253a485b5e6fa6cccb4b40b3ea2e9b88b0e643281c694b" && \
-            KUBE_PROXY_SHA256="2638bfba4ff8f8ca0dc97d9a73e62a88d1ba3e7f842c22760ec060ff332bd6f7"; \
+        v1.36.8) \
+            KUBECTL_SHA256="e6674d529c08c2baa4dd92e37e4911f673d354c444e92337728b688e026632e5" && \
+            KUBELET_SHA256="9bdd427f1ce18141244304af71bee3a67fbc8357db58c17ecfdcc5113602532e" && \
+            KUBE_PROXY_SHA256="1ca5d606a78f5c906aec4b3deeb523789b1d2414205c8fe79eeeeb45884575d4"; \
             ;; \
         *) echo "Unsupported KUBERNETES_VERSION for pinned Windows binaries: ${KUBERNETES_VERSION}" && exit 1 ;; \
     esac && \
