@@ -1,7 +1,7 @@
 ARG KUBERNETES_VERSION=dev
 
 # Base image for common build tools
-FROM rancher/hardened-build-base:v1.26.11b1 AS base
+FROM rancher/hardened-build-base:v1.26.12b1 AS base
 ARG BUILDARCH
 ENV ARCH $BUILDARCH
 RUN set -x && \
@@ -152,7 +152,7 @@ RUN rm -vf /charts/*.sh /charts/*.md /charts/chart_versions.yaml
 FROM rancher/hardened-containerd:v2.3.7-k3s1-build20261126 AS containerd
 FROM rancher/hardened-crictl:v1.36.0-build20261126 AS crictl
 FROM rancher/hardened-runc:v1.4.4-build20261126 AS runc
-FROM rancher/hardened-kubernetes:v1.36.7-rke2r1-build20261125 AS kubernetes
+FROM rancher/hardened-kubernetes:v1.36.8-rke2r1-build20261209 AS kubernetes
 
 FROM scratch AS runtime-collect
 COPY --from=runc \
