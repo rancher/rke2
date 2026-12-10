@@ -23,6 +23,12 @@ var local = flag.Bool("local", false, "deploy a locally built RKE2")
 // Environment Variables Info:
 // E2E_RELEASE_VERSION=v1.23.1+rke2r1 or nil for latest commit from master
 
+const (
+	mnpServerSecondaryIP = "10.1.2.10"
+	mnpServerURL         = "http://" + mnpServerSecondaryIP + ":8080/"
+	mnpExpectedBody      = "mnp-ok"
+)
+
 func Test_E2Emultus(t *testing.T) {
 	flag.Parse()
 	RegisterFailHandler(Fail)
@@ -32,6 +38,12 @@ func Test_E2Emultus(t *testing.T) {
 
 var tc *e2e.TestConfig
 var _ = ReportAfterEach(e2e.GenReport)
+
+// wget runs a short-timeout HTTP request from the given client pod.
+func wget(pod, url string) (string, error) {
+	cmd := "kubectl exec " + pod + " --kubeconfig=" + tc.KubeconfigFile + " -- wget -q -T 3 -O - " + url
+	return e2e.RunCommand(cmd)
+}
 
 var _ = Describe("Verify multus Configuration", Ordered, func() {
 
@@ -106,6 +118,76 @@ var _ = Describe("Verify multus Configuration", Ordered, func() {
 			return e2e.RunCommand(cmd)
 		}, "20s", "3s").Should(ContainSubstring("0% packet loss"), "failed cmd: "+cmd)
 
+	})
+
+	It("Verifies the MultiNetworkPolicy CRD is installed", func() {
+		crd := "multi-networkpolicies.k8s.cni.cncf.io"
+		Eventually(func() (string, error) {
+			cmd := "kubectl get crd " + crd + " --kubeconfig=" + tc.KubeconfigFile
+			return e2e.RunCommand(cmd)
+		}, "120s", "5s").Should(ContainSubstring(crd))
+	})
+
+	It("Verifies the multi-networkpolicy daemonset comes up on all nodes", func() {
+		nodeCount := fmt.Sprint(len(tc.AllNodes()))
+		Eventually(func() (string, error) {
+			cmd := "kubectl get ds rke2-multus-mnp -n kube-system -o jsonpath='{.status.numberReady}' --kubeconfig=" + tc.KubeconfigFile
+			res, err := e2e.RunCommand(cmd)
+			return strings.TrimSpace(res), err
+		}, "180s", "5s").Should(Equal(nodeCount))
+	})
+
+	It("Deploys macvlan workloads and verifies connectivity without a MultiNetworkPolicy", func() {
+		_, err := tc.DeployWorkload("multinetpol-pods.yaml")
+		Expect(err).NotTo(HaveOccurred())
+		Eventually(func() (string, error) {
+			cmd := "kubectl wait --for=condition=Ready pod/mnp-server pod/mnp-client-allowed pod/mnp-client-denied --timeout=10s --kubeconfig=" + tc.KubeconfigFile
+			return e2e.RunCommand(cmd)
+		}, "180s", "5s").Should(ContainSubstring("condition met"))
+
+		for _, client := range []string{"mnp-client-allowed", "mnp-client-denied"} {
+			Eventually(func() (string, error) {
+				return wget(client, mnpServerURL)
+			}, "60s", "5s").Should(ContainSubstring(mnpExpectedBody), client+" cannot reach server on secondary network")
+		}
+	})
+
+	It("Applies a MultiNetworkPolicy and verifies only selected clients are allowed", func() {
+		_, err := tc.DeployWorkload("multinetpol-policy.yaml")
+		Expect(err).NotTo(HaveOccurred())
+
+		Eventually(func() error {
+			_, err := wget("mnp-client-denied", mnpServerURL)
+			return err
+		}, "120s", "5s").Should(HaveOccurred(), "mnp-client-denied still reaches server on secondary network")
+		Consistently(func() error {
+			_, err := wget("mnp-client-denied", mnpServerURL)
+			return err
+		}, "20s", "5s").Should(HaveOccurred(), "mnp-client-denied intermittently reaches server on secondary network")
+
+		Eventually(func() (string, error) {
+			return wget("mnp-client-allowed", mnpServerURL)
+		}, "60s", "5s").Should(ContainSubstring(mnpExpectedBody), "mnp-client-allowed blocked on secondary network")
+	})
+
+	It("Verifies the primary network is not affected by the MultiNetworkPolicy", func() {
+		cmd := "kubectl get pod mnp-server -o jsonpath='{.status.podIP}' --kubeconfig=" + tc.KubeconfigFile
+		podIP, err := e2e.RunCommand(cmd)
+		Expect(err).NotTo(HaveOccurred())
+		podIP = strings.TrimSpace(podIP)
+		Expect(podIP).NotTo(BeEmpty())
+		Eventually(func() (string, error) {
+			return wget("mnp-client-denied", "http://"+podIP+":8080/")
+		}, "60s", "5s").Should(ContainSubstring(mnpExpectedBody), "mnp-client-denied blocked on primary network")
+	})
+
+	It("Removes the MultiNetworkPolicy and verifies connectivity is restored", func() {
+		cmd := "kubectl delete -f ../resource_files/multinetpol-policy.yaml --kubeconfig=" + tc.KubeconfigFile
+		res, err := e2e.RunCommand(cmd)
+		Expect(err).NotTo(HaveOccurred(), res)
+		Eventually(func() (string, error) {
+			return wget("mnp-client-denied", mnpServerURL)
+		}, "120s", "5s").Should(ContainSubstring(mnpExpectedBody), "mnp-client-denied still blocked after policy removal")
 	})
 })
 
