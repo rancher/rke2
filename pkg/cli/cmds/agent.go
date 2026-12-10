@@ -38,6 +38,7 @@ var (
 		"pause-image":                       dropFlag,
 		"default-runtime":                   copyFlag,
 		"disable-apiserver-lb":              dropFlag,
+		"apiserver-lb-policy":               copyFlag,
 		"private-registry":                  copyFlag,
 		"node-ip":                           copyFlag,
 		"node-external-ip":                  copyFlag,

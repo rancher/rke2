@@ -10,6 +10,7 @@ replace (
 	github.com/containerd/containerd/v2 => github.com/k3s-io/containerd/v2 v2.2.10-k3s1
 	github.com/docker/distribution => github.com/docker/distribution v2.8.3+incompatible
 	github.com/docker/docker => github.com/docker/docker v25.0.15-0.20260325154711-d2dbc0547253+incompatible
+	github.com/docker/go-connections => github.com/docker/go-connections v0.6.0
 	github.com/golang/protobuf => github.com/golang/protobuf v1.5.4
 	github.com/google/cadvisor => github.com/k3s-io/cadvisor v0.52.1
 	github.com/googleapis/gax-go/v2 => github.com/googleapis/gax-go/v2 v2.12.0
