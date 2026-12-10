@@ -33,23 +33,22 @@ spec:
     k8s-app: gatewayapi-echo
 ---
 apiVersion: gateway.networking.k8s.io/v1
-kind: GatewayClass
-metadata:
-  name: rke2-traefik
-spec:
-  controllerName: traefik.io/gateway-controller
----
-apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
-  name: rke2-traefik
+  name: rke2-traefik-gw
 spec:
-  gatewayClassName: rke2-traefik
+  gatewayClassName: traefik
   listeners:
   - name: web
     hostname: gatewayapi.example.com
     port: 8000
     protocol: HTTP
+  - name: tcp
+    port: 9000
+    protocol: TCP
+    allowedRoutes:
+      kinds:
+      - kind: TCPRoute
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
@@ -57,7 +56,7 @@ metadata:
   name: gatewayapi-echo
 spec:
   parentRefs:
-  - name: rke2-traefik
+  - name: rke2-traefik-gw
   hostnames:
   - gatewayapi.example.com
   rules:
@@ -66,5 +65,18 @@ spec:
         type: PathPrefix
         value: /
     backendRefs:
+    - name: gatewayapi-echo
+      port: 80
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: TCPRoute
+metadata:
+  name: gatewayapi-echo
+spec:
+  parentRefs:
+  - name: rke2-traefik-gw
+    sectionName: tcp
+  rules:
+  - backendRefs:
     - name: gatewayapi-echo
       port: 80
