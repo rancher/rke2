@@ -189,6 +189,7 @@ var (
 		"helm-controller-arg":               copyFlag,
 		"enable-pprof":                      copyFlag,
 		"servicelb-namespace":               copyFlag,
+		"apiserver-lb-policy":               copyFlag,
 	})
 )
 
