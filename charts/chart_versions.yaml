@@ -15,7 +15,7 @@ charts:
   - version: 1.50.805
     filename: /charts/rke2-coredns.yaml
     bootstrap: true
-  - version: 4.15.121
+  - version: 4.15.122
     filename: /charts/rke2-ingress-nginx.yaml
     bootstrap: false
   - version: 40.1.30
