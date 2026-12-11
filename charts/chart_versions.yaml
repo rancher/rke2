@@ -46,10 +46,10 @@ charts:
   - version: 0.1.3501
     filename: /charts/harvester-csi-driver.yaml
     bootstrap: true
-  - version: 5.4.4
+  - version: 5.4.5
     filename: /charts/rke2-snapshot-controller.yaml
     bootstrap: false
-  - version: 5.4.4
+  - version: 5.4.5
     filename: /charts/rke2-snapshot-controller-crd.yaml
     bootstrap: false
     package: rke2-snapshot-controller-crd
