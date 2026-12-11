@@ -54,10 +54,10 @@ charts:
   - version: 4.15.000
     filename: /charts/rke2-ovirt-csi-driver.yaml
     bootstrap: true
-  - version: 5.4.4
+  - version: 5.4.5
     filename: /charts/rke2-snapshot-controller.yaml
     bootstrap: false
-  - version: 5.4.4
+  - version: 5.4.5
     filename: /charts/rke2-snapshot-controller-crd.yaml
     bootstrap: false
     package: rke2-snapshot-controller-crd
