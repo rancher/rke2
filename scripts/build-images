@@ -38,8 +38,8 @@ xargs -n1 -t $PULL_CMD_CORE << EOF >> $BUILD_DIR/images-core.txt
     ${REGISTRY}/rancher/hardened-cluster-autoscaler:v1.11.0-build20261208
     ${REGISTRY}/rancher/hardened-dns-node-cache:1.27.2-r2-build20261208
     ${REGISTRY}/rancher/hardened-etcd:${ETCD_IMAGE_TAG}
-    ${REGISTRY}/rancher/hardened-k8s-metrics-server:v0.9.1-build20261208
-    ${REGISTRY}/rancher/hardened-addon-resizer:1.8.24-build20261208
+    ${REGISTRY}/rancher/hardened-k8s-metrics-server:v0.9.1-build20261211
+    ${REGISTRY}/rancher/hardened-addon-resizer:1.8.24-build20261211
     ${REGISTRY}/rancher/klipper-helm:${KLIPPERHELM_VERSION}
     ${REGISTRY}/rancher/klipper-lb:${KLIPPERLB_VERSION}
     ${REGISTRY}/rancher/mirrored-pause:${PAUSE_VERSION}
@@ -101,7 +101,7 @@ if [ "${GOARCH}" != "arm64" ]; then
 
     if [ "${REGISTRY}" != "docker.io" ]; then
 xargs -n1 -t $PULL_CMD << EOF > $BUILD_DIR/images-vsphere.txt
-    ${REGISTRY}/rancher/hardened-cloud-provider-vsphere:v1.35.1-build20261208
+    ${REGISTRY}/rancher/hardened-cloud-provider-vsphere:v1.35.1-build20261020
     ${REGISTRY}/rancher/hardened-vsphere-csi-driver:v3.8.1-build20261208
     ${REGISTRY}/rancher/hardened-vsphere-csi-syncer:v3.8.1-build20261208
     ${REGISTRY}/rancher/hardened-csi-node-driver-registrar:v2.14.0-build20261208

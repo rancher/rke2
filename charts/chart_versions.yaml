@@ -25,7 +25,7 @@ charts:
     filename: /charts/rke2-traefik-crd.yaml
     bootstrap: false
     package: rke2-traefik-crd
-  - version: 3.14.10
+  - version: 3.14.11
     filename: /charts/rke2-metrics-server.yaml
     bootstrap: false
   - version: 4.3.212+v1.3436
@@ -34,7 +34,7 @@ charts:
   - version: 0.28.1105
     filename: /charts/rke2-flannel.yaml
     bootstrap: true
-  - version: 1.16.10
+  - version: 1.16.600
     filename: /charts/rancher-vsphere-cpi.yaml
     bootstrap: true
   - version: 3.8.1-rancher2
