@@ -142,11 +142,22 @@ fi
 xargs -n1 -t $PULL_CMD << EOF > $BUILD_DIR/images-multus.txt
     ${REGISTRY}/rancher/hardened-multus-cni:v4.3.2-build20261208
     ${REGISTRY}/rancher/hardened-multus-thick:v4.3.2-build20261208
-    ${REGISTRY}/rancher/hardened-multus-dynamic-networks-controller:v0.3.9-build20261208
     ${REGISTRY}/rancher/hardened-cni-plugins:v1.10.0-build20261209
     ${REGISTRY}/rancher/hardened-whereabouts:v0.9.4-build20261208
     ${REGISTRY}/rancher/mirrored-library-busybox:1.38.0
 EOF
+
+if [ "${REGISTRY}" != "docker.io" ]; then
+xargs -n1 -t $PULL_CMD << EOF >> $BUILD_DIR/images-multus.txt
+    ${REGISTRY}/rancher/hardened-multus-dynamic-networks-controller:v0.3.9-build20261208
+    ${REGISTRY}/rancher/hardened-multi-networkpolicy-nftables:v0.2.0-build20261210
+EOF
+else
+xargs -n1 -t $PULL_CMD << EOF >> $BUILD_DIR/images-multus.txt
+    ${REGISTRY}/rancher/mirrored-k8snetworkplumbingwg-multus-dynamic-networks-controller:v0.3.9
+    ${REGISTRY}/rancher/mirrored-k8snetworkplumbingwg-multi-networkpolicy-nftables:v0.2.0
+EOF
+fi
 
 xargs -n1 -t $PULL_CMD << EOF > $BUILD_DIR/images-harvester.txt
     ${REGISTRY}/rancher/harvester-cloud-provider:v0.2.10
