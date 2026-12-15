@@ -20,17 +20,7 @@ PULL_CMD="${PULL_CMD:-echo}"
 # When packaging images.txt, we use docker as rke2-runtime only exists locally
 PULL_CMD_CORE="${PULL_CMD_CORE:-docker image pull --quiet}"
 
-INGRESS_NGINX_HARDENED_TAG=v1.14.5-hardened2
-INGRESS_NGINX_PRIME_TAG=v1.15.2-prime8
-INGRESS_NGINX_IMAGES="
-    ${REGISTRY}/rancher/kube-webhook-certgen:${INGRESS_NGINX_HARDENED_TAG}
-    ${REGISTRY}/rancher/nginx-ingress-controller:${INGRESS_NGINX_HARDENED_TAG}"
-
 if [ "${REGISTRY}" != "docker.io" ]; then
-    INGRESS_NGINX_IMAGES="${INGRESS_NGINX_IMAGES}
-    ${REGISTRY}/rancher/kube-webhook-certgen:${INGRESS_NGINX_PRIME_TAG}
-    ${REGISTRY}/rancher/nginx-ingress-controller:${INGRESS_NGINX_PRIME_TAG}"
-
     if [ "${GOARCH}" != "arm64" ]; then
         xargs -n1 -t $PULL_CMD_CORE << EOF >> $BUILD_DIR/images-ovirt.txt
         ${REGISTRY}/rancher/mirrored-ovirt-csi-driver:4.15.0
@@ -58,10 +48,6 @@ xargs -n1 -t $PULL_CMD_CORE << EOF >> $BUILD_DIR/images-core.txt
     ${REGISTRY}/rancher/rke2-security-responder:v0.1.10
     ${REGISTRY}/rancher/hardened-snapshot-controller:v8.7.1-build20261208
     ${REGISTRY}/rancher/hardened-traefik:v3.8.1-build20261209
-EOF
-
-xargs -n1 -t $PULL_CMD << EOF > $BUILD_DIR/images-ingress-nginx.txt
-    ${INGRESS_NGINX_IMAGES}
 EOF
 
 xargs -n1 -t $PULL_CMD_CORE << EOF > $BUILD_DIR/images-canal.txt

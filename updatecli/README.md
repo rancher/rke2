@@ -26,7 +26,7 @@ request per target branch:
 | ------------ | --------- | ------------------ |
 | `rke2-cni` | `calico-cni`, `canal-cni`, `cilium-cni`, `flannel-cni`, `multus-cni` | `[<branch>] Update CNI charts` |
 | `rke2-hardened-runtime` | `hardened-runtime-images` | `[<branch>] Update hardened runtime images` |
-| `rke2-charts` | `coredns`, `ingress-nginx-prime`, `klipper-helm`, `klipper-lb`, `metrics-server`, `traefik`, `vsphere-cpi`, `vsphere-csi` | `[<branch>] Update bundled charts and images` |
+| `rke2-charts` | `coredns`, `klipper-helm`, `klipper-lb`, `metrics-server`, `traefik`, `vsphere-cpi`, `vsphere-csi` | `[<branch>] Update bundled charts and images` |
 
 When adding a new manifest to `updatecli.d`:
 

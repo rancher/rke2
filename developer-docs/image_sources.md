@@ -19,9 +19,6 @@ The **Chart** column indicates the Helm chart that uses this image. `CORE` indic
 |  |  |  |  |  |
 | rke2-metrics-server | rancher/hardened-k8s-metrics-server | rancher/image-build-k8s-metrics-server | ‣ ubi7/ubi-minimal<br>‣ rancher/hardened-build-base | TRUE |
 |  |  |  |  |  |
-| rke2-ingress-nginx | rancher/nginx-ingress-controller | rancher/ingress-nginx | ‣ ubi8/ubi-minimal<br>‣ rancher/hardened-build-base | TRUE |
-| rke2-ingress-nginx | rancher/mirrored-jettech-kube-webhook-certgen | rancher/image-mirror |  | FALSE |
-|  |  |  |  |  |
 | rke2-canal | rancher/hardened-calico | rancher/image-build-calico | ‣ ubi7/ubi-minimal<br>‣ rancher/hardened-build-base<br>‣ rancher/hardened-cni-plugins<br>‣ calico/bpftool<br>‣ calico/bird<br>centos | TRUE |
 | rke2-canal FROM | rancher/hardened-cni-plugins | rancher/image-build-cni-plugins | ‣ ubi7/ubi-minimal<br>‣ rancher/hardened-build-base | TRUE |
 | rke2-canal | rancher/hardened-flannel | rancher/image-build-flannel | ‣ ubi7/ubi-minimal<br>‣ rancher/hardened-build-base | TRUE |

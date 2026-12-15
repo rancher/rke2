@@ -34,7 +34,7 @@ var _ = Describe("Ingress-NGINX Tests", Ordered, func() {
 			Expect(tc.ProvisionServers(*serverCount)).To(Succeed())
 			Expect(tc.ProvisionAgents(*agentCount)).To(Succeed())
 			Expect(docker.RestartCluster(append(tc.Servers, tc.Agents...))).To(Not(Succeed()))
-			Expect(tc.DumpServiceLogs(50)).To(ContainSubstring("ingress-nginx is no longer supported as a standalone ingress controller"))
+			Expect(tc.DumpServiceLogs(50)).To(ContainSubstring("ingress-nginx is no longer supported as a ingress controller"))
 		})
 	})
 })
