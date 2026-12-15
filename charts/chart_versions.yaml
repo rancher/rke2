@@ -40,7 +40,7 @@ charts:
   - version: 3.8.0-rancher1
     filename: /charts/rancher-vsphere-csi.yaml
     bootstrap: true
-  - version: 0.2.1700
+  - version: 0.2.1801
     filename: /charts/harvester-cloud-provider.yaml
     bootstrap: true
   - version: 0.1.3501
