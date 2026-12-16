@@ -79,9 +79,9 @@ jobs:
         if: ${{ !contains(matrix.vm, 'windows') }}
         run: vagrant provision --provision-with=rke2-wait-for-metrics-server
         continue-on-error: true
-      - name: "⏳ Ingress NGINX"
+      - name: "⏳ Traefik"
         if: ${{ !contains(matrix.vm, 'windows') }}
-        run: vagrant provision --provision-with=rke2-wait-for-ingress-nginx
+        run: vagrant provision --provision-with=rke2-wait-for-traefik
         continue-on-error: true
       - name: "rke2-status"
         if: ${{ !contains(matrix.vm, 'windows') }}

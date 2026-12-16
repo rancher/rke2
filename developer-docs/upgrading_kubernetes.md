@@ -150,7 +150,7 @@ Here are some locations to check component versions:
 - Runc: Look in `Dockerfile` for `FROM rancher/hardened-runc`.
 - Metrics-server: Look in `scripts/build-images` for `rancher/hardened-k8s-metrics-server`.
 - CoreDNS: Look in `scripts/build-images` for `rancher/hardened-coredns`.
-- Ingress-Nginx: Look in `Dockerfile` find the line with `CHART_FILE=/charts/rke2-ingress-nginx`.
+- Traefik: Look in `Dockerfile` find the line with `CHART_FILE=/charts/rke2-traefik`.
 - Helm-controller: Look in `go.mod` for `helm-controller`.
 
 #### Available CNIs

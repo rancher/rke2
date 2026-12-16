@@ -32,7 +32,7 @@ var _ = Describe("Prime Tests", Ordered, func() {
 			var err error
 			tc, err = docker.NewTestConfig(GinkgoTB())
 			Expect(err).NotTo(HaveOccurred())
-			tc.ServerYaml = "prime: true\ningress-controller: traefik,ingress-nginx"
+			tc.ServerYaml = "prime: true\ningress-controller: traefik"
 			Expect(tc.ProvisionServers(*serverCount)).To(Succeed())
 			Expect(tc.ProvisionAgents(*agentCount)).To(Succeed())
 			dualIngressManifest := `
@@ -51,8 +51,6 @@ spec:
     providers:
       kubernetesIngressNGINX:
         enabled: true
-        ingressClass: "rke2-ingress-nginx-migration"
-        controllerClass: 'rke2.cattle.io/ingress-nginx-migration'
 `
 			_, err = docker.StageManifest(dualIngressManifest, tc.Servers)
 			Expect(err).NotTo(HaveOccurred())
@@ -60,7 +58,7 @@ spec:
 			Expect(tc.CopyAndModifyKubeconfig()).To(Succeed())
 			Eventually(func(g Gomega) {
 				g.Expect(tests.CheckDefaultDeployments(tc.KubeconfigFile)).To(Succeed())
-				g.Expect(tests.CheckDaemonSets([]string{"rke2-canal", "rke2-ingress-nginx-controller"}, tc.KubeconfigFile)).To(Succeed())
+				g.Expect(tests.CheckDaemonSets([]string{"rke2-canal", "rke2-traefik"}, tc.KubeconfigFile)).To(Succeed())
 			}, "240s", "5s").Should(Succeed())
 			Eventually(func() error {
 				return tests.NodesReady(tc.KubeconfigFile, tc.GetNodeNames())
@@ -78,12 +76,6 @@ spec:
 			for _, image := range images {
 				Expect(image).To(ContainSubstring(*registry))
 			}
-		})
-		It("should have a different rke2-ingress-nginx version", func() {
-			cmd := "kubectl get daemonset -n kube-system rke2-ingress-nginx-controller -o jsonpath='{.spec.template.spec.containers[*].image}' --kubeconfig=" + tc.KubeconfigFile
-			res, err := docker.RunCommand(cmd)
-			Expect(err).NotTo(HaveOccurred(), "failed to get ingress-nginx image")
-			Expect(res).Should(MatchRegexp("nginx-ingress-controller.*?-prime[0-9]+"))
 		})
 	})
 })

@@ -8,7 +8,7 @@ t be followed to succeed in updating and integrating it into rke2 and Rancher.
 The following RKE2 components are consumed using Helm Charts:
 
 - coredns
-- ingress-nginx
+- traefik
 - metrics-server
 - kube-proxy (up to v1.21)
 - all cni plugins

@@ -29,9 +29,8 @@ var (
 	}
 	IngressControllerFlag = &cli.StringSliceFlag{
 		Name:  "ingress-controller",
-		Usage: "(networking) Ingress Controllers to deploy, one of none, traefik; optionally with ingress-nginx for migration purposes",
-		// TODO: In v1.38, add fatal error if RKE_INGRESS_CONTROLLER is used
-		// In v1.39, remove RKE_INGRESS_CONTROLLER entirely
+		Usage: "(networking) Ingress Controllers to deploy, one of none, traefik",
+		// TODO: In v1.39, remove RKE_INGRESS_CONTROLLER entirely
 		EnvVars:     []string{"RKE2_INGRESS_CONTROLLER", "RKE_INGRESS_CONTROLLER"},
 		Destination: &config.IngressController,
 	}
@@ -206,10 +205,10 @@ func ServerRun(clx *cli.Context) error {
 		return err
 	}
 	if _, set := os.LookupEnv("RKE_INGRESS_CONTROLLER"); set {
-		logrus.Warnf("RKE_INGRESS_CONTROLLER env var is deprecated, please use RKE2_INGRESS_CONTROLLER instead")
+		logrus.Fatal("RKE_INGRESS_CONTROLLER env var is deprecated, please use RKE2_INGRESS_CONTROLLER instead")
 	}
 	if ing := clx.StringSlice("ingress-controller"); len(ing) == 1 && ing[0] == "ingress-nginx" {
-		logrus.Fatal("ingress-nginx is no longer supported as a standalone ingress controller, please use traefik. Using ingress-nginx in dual mode for migration is still supported. See https://docs.rke2.io/reference/ingress_migration for more information.")
+		logrus.Fatal("ingress-nginx is no longer supported as a ingress controller, please use traefik.")
 	}
 	validateProfile(clx, Server)
 	validateCNI(clx)

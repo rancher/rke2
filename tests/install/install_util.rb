@@ -45,13 +45,13 @@ def waitForCoreDNS(vm)
   end
 end
 
-def waitForIngressNginx(vm)
-  vm.provision "rke2-wait-for-ingress-nginx", type: "shell", run: ENV['CI'] == 'true' ? 'never' : 'once' do |sh|
+def waitForTraefik(vm)
+  vm.provision "rke2-wait-for-traefik", type: "shell", run: ENV['CI'] == 'true' ? 'never' : 'once' do |sh|
     sh.inline = <<~SHELL
     #!/usr/bin/env bash
     set -eu -o pipefail
     time {
-        timeout 240 bash -c 'while ! (kubectl --namespace kube-system rollout status --timeout 10s daemonset/rke2-ingress-nginx-controller 2>/dev/null); do sleep 5; done'
+        timeout 240 bash -c 'while ! (kubectl --namespace kube-system rollout status --timeout 10s daemonset/rke2-traefik 2>/dev/null); do sleep 5; done'
     }
     SHELL
   end

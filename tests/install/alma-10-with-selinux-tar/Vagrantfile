@@ -50,7 +50,7 @@ EOF"
     waitForControlPlane(test.vm, config.vm.box.to_s)
     waitForCanal(test.vm)
     waitForCoreDNS(test.vm)
-    waitForIngressNginx(test.vm)
+    waitForTraefik(test.vm)
     waitForMetricsServer(test.vm)
     
     kubectlStatus(test.vm)
