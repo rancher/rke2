@@ -5,7 +5,7 @@ RUN apk --no-cache add \
     unzip
 
 # Build environment
-FROM rancher/hardened-build-base:v1.26.12b1 AS build-env
+FROM rancher/hardened-build-base:v1.27.5b2 AS build-env
 ARG BUILDARCH
 ENV ARCH=$BUILDARCH
 RUN apk update
@@ -52,7 +52,7 @@ FROM base AS windows-runtime-collect
 ARG KUBERNETES_VERSION=dev
 
 # windows runtime image
-ENV CRICTL_VERSION="v1.37.0"
+ENV CRICTL_VERSION="v1.38.0"
 ENV CALICO_VERSION="v3.33.1"
 ENV CNI_PLUGIN_VERSION="v1.10.0"
 ENV FLANNEL_VERSION="v0.28.11"
@@ -70,16 +70,16 @@ RUN CONTAINERD_VERSION=$(grep "rancher/hardened-containerd" Dockerfile | grep ':
  && echo "a843750135ec7957d6415333c23b5df970b9e4e248922f0e6932286989f6a834  containerd-${CONTAINERD_VERSION}-windows-amd64.tar.gz" | sha256sum -c -
 
 RUN curl -fsSLO https://github.com/kubernetes-sigs/cri-tools/releases/download/${CRICTL_VERSION}/crictl-${CRICTL_VERSION}-windows-amd64.tar.gz && \
-    echo "d83d0955008a841a4cb3291bcf78e8e2b897212250b90f75fbd14bdb3bf9a28d  crictl-${CRICTL_VERSION}-windows-amd64.tar.gz" | sha256sum -c -
+    echo "1c2102b14ae8781956f5ee5c662d42d21044e1c4923f19c1ebf301cafae1559c  crictl-${CRICTL_VERSION}-windows-amd64.tar.gz" | sha256sum -c -
 
 RUN curl -fsSLO https://github.com/containernetworking/plugins/releases/download/${CNI_PLUGIN_VERSION}/cni-plugins-windows-amd64-${CNI_PLUGIN_VERSION}.tgz && \
     echo "df2664a53c722e29257136ef25151d4237f0e948c2a02a2e45bd6b5b225814b0  cni-plugins-windows-amd64-${CNI_PLUGIN_VERSION}.tgz" | sha256sum -c -
 
 RUN case "${KUBERNETES_VERSION}" in \
-        v1.37.4) \
-            KUBECTL_SHA256="f167b827e2592ab050128d6d73c6d369fad6e6092b89c27ef1c48b923688acee" && \
-            KUBELET_SHA256="8b90cac3f0bf769c98d05dbcec6b2d846f3512d094e1478c340ffe112dc28ba3" && \
-            KUBE_PROXY_SHA256="2637e54358d8f34f950ecf17bf935201df8b7a088f894e1a6117d86d79007bdc"; \
+        v1.38.0) \
+            KUBECTL_SHA256="c3e0e4e867cb37aa0e84cb40d7a371701381d9d456798d5fa723dc3b440fbd63" && \
+            KUBELET_SHA256="847f15dce753e03f3fd5150747bb98831fd77fa1e5e2e40b52fdfee560cedf8c" && \
+            KUBE_PROXY_SHA256="9d4c8f6b32e840d8f5999d6cdf6d021608e99546c345286c7bcb0dfcd798d29e"; \
             ;; \
         *) echo "Unsupported KUBERNETES_VERSION for pinned Windows binaries: ${KUBERNETES_VERSION}" && exit 1 ;; \
     esac && \

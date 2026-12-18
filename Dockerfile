@@ -1,7 +1,7 @@
 ARG KUBERNETES_VERSION=dev
 
 # Base image for common build tools
-FROM rancher/hardened-build-base:v1.26.12b1 AS base
+FROM rancher/hardened-build-base:v1.27.5b2 AS base
 ARG BUILDARCH
 ENV ARCH=$BUILDARCH
 RUN set -x && \
@@ -151,9 +151,9 @@ RUN rm -vf /charts/*.sh /charts/*.md /charts/chart_versions.yaml
 # This means bin/foo/bar will become bin/bar when rke2 installs this to the host
 # If you bump any of these to a new minor, don't forget to bump the updateCLI regex in hardened-runtime-images.yml
 FROM rancher/hardened-containerd:v2.3.8-k3s1-build20261209 AS containerd
-FROM rancher/hardened-crictl:v1.37.0-build20261208 AS crictl
+FROM rancher/hardened-crictl:v1.38.0-build20261218 as crictl
 FROM rancher/hardened-runc:v1.6.0-build20261208 AS runc
-FROM rancher/hardened-kubernetes:v1.37.4-rke2r1-build20261209 AS kubernetes
+FROM rancher/hardened-kubernetes:v1.38.0-rke2r1-build20261218 AS kubernetes
 
 FROM scratch AS runtime-collect
 COPY --from=runc \

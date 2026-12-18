@@ -17,6 +17,7 @@ import (
 	"k8s.io/apimachinery/pkg/util/yaml"
 	runtimeapi "k8s.io/cri-api/pkg/apis/runtime/v1"
 	crierror "k8s.io/cri-api/pkg/errors"
+	"k8s.io/klog/v2"
 	kubecontainer "k8s.io/kubernetes/pkg/kubelet/container"
 	runtimeutil "k8s.io/kubernetes/pkg/kubelet/kuberuntime/util"
 	netutils "k8s.io/utils/net"
@@ -153,7 +154,7 @@ func checkManifestDeployed(ctx context.Context, cRuntime runtimeapi.RuntimeServi
 	}
 
 	// Use kubelet runtime logic to find the latest pod sandbox
-	newSandboxNeeded, _, sandboxID, _ := runtimeutil.PodSandboxChanged(pod, podStatus)
+	newSandboxNeeded, _, sandboxID, _ := runtimeutil.PodSandboxChanged(klog.FromContext(ctx), pod, podStatus)
 
 	// Remove any pod sandboxes that are not the latest
 	var sandboxRemoved bool
