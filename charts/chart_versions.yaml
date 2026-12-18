@@ -72,4 +72,3 @@ charts:
     filename: /charts/rke2-gateway-api-crd.yaml
     bootstrap: false
     package: rke2-gateway-api-crd
-    takeOwnership: true
