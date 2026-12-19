@@ -55,6 +55,10 @@ validate:                                ## Run go fmt/vet
 validate-release: 
 	./scripts/validate-release
 
+.PHONY: validate-release-artifacts
+validate-release-artifacts:
+	./scripts/validate-release-artifacts
+
 .PHONY: validate-charts
 validate-charts:
 	./scripts/validate-charts
