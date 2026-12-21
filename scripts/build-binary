@@ -21,7 +21,23 @@ fi
 REVISION=$(git rev-parse HEAD)$(if ! git diff --no-ext-diff --quiet --exit-code; then echo .dirty; fi)
 RELEASE=${PROG}.${GOOS}-${GOARCH}
 
-BUILDTAGS="selinux netgo osusergo no_stage static_build sqlite_omit_load_extension no_embedded_executor no_cri_dockerd"
+BUILDTAGS="netgo osusergo no_stage static_build sqlite_omit_load_extension no_embedded_executor no_cri_dockerd"
+# Static linking, selinux bindings, and CGO-enabled sqlite/goboring are only
+# valid for linux targets built on a linux host. Other combinations (darwin
+# dev builds, or linux cross-builds from a darwin host) use pure-Go fallbacks:
+# kine switches to modernc sqlite, and proctitle has a !cgo variant.
+STATIC_FLAGS=""
+CGO_ENABLED=0
+GOEXPERIMENT=""
+if [ "${GOOS}" = "linux" ]; then
+    STATIC_FLAGS='-extldflags "-static"'
+    HOST_OS=$(uname -s | tr '[:upper:]' '[:lower:]')
+    if [ "${GOOS}" = "${HOST_OS}" ]; then
+        CGO_ENABLED=1
+        GOEXPERIMENT=boringcrypto
+        BUILDTAGS="selinux ${BUILDTAGS}"
+    fi
+fi
 GO_BUILDTAGS="${GO_BUILDTAGS} ${BUILDTAGS} ${DEBUG_TAGS}"
 
 VERSION_FLAGS="
@@ -46,7 +62,6 @@ VERSION_FLAGS="
 #/home/jacob/go/pkg/mod/github.com/mindprince/gonvml@v0.0.0-20190828220739-9ebdce4bb989/bindings.go:152: warning: Using 'dlopen' in statically linked applications requires at runtime the shared libraries from the glibc version used for linking
 ### THESE CAN BE SAFELY IGNORED UNLESS YOU ARE TRYING TO LEVERAGE NVIDIA METRICS FROM CADVISOR AND YOU HAPPEN TO BE ###
 ### RUNNING RKE2 ON A SYSTEM OTHER THAN THE ONE WHICH IS WAS BUILT THAT ALSO HAS AN INCOMPATIBLE GLIBC ################
-STATIC_FLAGS='-extldflags "-static"'
 
 GO_LDFLAGS="${STATIC_FLAGS} ${EXTRA_LDFLAGS}"
 echo ${DEBUG_GO_GCFLAGS}
@@ -76,8 +91,8 @@ SQLITE_CGO_CFLAGS="
 "
 
 # passing boringcrypto to GOEXPERIMENT variable to build with goboring library
-CGO_ENABLED=1 CGO_CFLAGS="${SQLITE_CGO_CFLAGS}" \
-GOEXPERIMENT=boringcrypto go build \
+CGO_ENABLED=${CGO_ENABLED} CGO_CFLAGS="${SQLITE_CGO_CFLAGS}" \
+GOEXPERIMENT=${GOEXPERIMENT} go build \
     -tags "${GO_BUILDTAGS} ${SQLITE_TAGS}" \
     ${GO_GCFLAGS} ${GO_BUILD_FLAGS} \
     -o bin/${PROG} \
