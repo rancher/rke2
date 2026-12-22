@@ -16,9 +16,12 @@ scms:
 sources:
   chart:
     name: "Get rke2-metrics-server chart version"
-    kind: "shell"
+    kind: "helmchart"
     spec:
-      command: bash ./updatecli/scripts/retrieve_chart_version.sh rke2-metrics-server
+      url: https://rancher.github.io/rke2-charts
+      name: rke2-metrics-server
+      versionfilter:
+        kind: "latest"
   metricsServerImage:
     name: "Get hardened-k8s-metrics-server tag from the selected chart"
     kind: "shell"

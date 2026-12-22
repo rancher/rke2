@@ -24,9 +24,12 @@ scms:
 sources:
   vsphere-csi:
     name: "Get vsphere-csi chart version"
-    kind: "shell"
+    kind: "helmchart"
     spec:
-      command: bash ./updatecli/scripts/retrieve_chart_version.sh rancher-vsphere-csi
+      url: https://rancher.github.io/rke2-charts
+      name: rancher-vsphere-csi
+      versionfilter:
+        kind: "latest"
   vsphere-csi-public-driver-tag:
     name: "Get vsphere-csi public driver tag"
     kind: "shell"

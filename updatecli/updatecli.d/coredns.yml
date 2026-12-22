@@ -16,9 +16,12 @@ scms:
 sources:
   chart:
     name: "Get rke2-coredns chart version"
-    kind: "shell"
+    kind: "helmchart"
     spec:
-      command: bash ./updatecli/scripts/retrieve_chart_version.sh rke2-coredns
+      url: https://rancher.github.io/rke2-charts
+      name: rke2-coredns
+      versionfilter:
+        kind: "latest"
   corednsImage:
     name: "Get hardened-coredns tag from the selected chart"
     kind: "shell"
