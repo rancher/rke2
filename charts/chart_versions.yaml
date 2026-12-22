@@ -1,5 +1,5 @@
 charts:
-  - version: 1.20.505
+  - version: 1.20.601
     filename: /charts/rke2-cilium.yaml
     bootstrap: true
   - version: 3.33.112-build20261209
@@ -28,15 +28,15 @@ charts:
   - version: 3.14.10
     filename: /charts/rke2-metrics-server.yaml
     bootstrap: false
-  - version: 4.3.213
+  - version: 4.3.215
     filename: /charts/rke2-multus.yaml
     bootstrap: false
-  - version: 4.3.213
+  - version: 4.3.215
     filename: /charts/rke2-multus-crd.yaml
     bootstrap: false
     takeOwnership: true
     package: rke2-multus-crd
-  - version: 0.28.1105
+  - version: 0.28.1106
     filename: /charts/rke2-flannel.yaml
     bootstrap: true
   - version: 1.16.10
