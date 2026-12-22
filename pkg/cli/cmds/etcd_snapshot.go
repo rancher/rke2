@@ -7,7 +7,7 @@ import (
 	"github.com/urfave/cli/v2"
 )
 
-const defaultSnapshotRentention = 5
+const defaultSnapshotRetention = 5
 
 func NewEtcdSnapshotCommand() *cli.Command {
 	cmds.ServerConfig.ClusterInit = true

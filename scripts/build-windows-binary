@@ -39,7 +39,7 @@ VERSION_FLAGS="
     -X ${RKE2_PKG}/pkg/images.DefaultRuntimeImage=${REPO}/${PROG}-runtime:${DOCKERIZED_VERSION}-${GOOS}-${GOARCH}
 "
 
-# Sycned with kine
+# Synced with kine
 # https://github.com/k3s-io/kine/blob/v0.17.4/scripts/build#L31-L32
 SQLITE_TAGS="sqlite_unlock_notify sqlite_vtable sqlite_stat4 sqlite_preupdate_hook sqlite_math_functions sqlite_dbstat sqlite_column_metadata"
 SQLITE_CGO_CFLAGS="
