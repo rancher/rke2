@@ -152,7 +152,7 @@ RUN rm -vf /charts/*.sh /charts/*.md /charts/chart_versions.yaml
 # If you bump any of these to a new minor, don't forget to bump the updateCLI regex in hardened-runtime-images.yml
 FROM rancher/hardened-containerd:v2.3.8-k3s1-build20261211 AS containerd
 FROM rancher/hardened-crictl:v1.38.0-build20261218 as crictl
-FROM rancher/hardened-runc:v1.6.0-build20261208 AS runc
+FROM rancher/hardened-runc:v1.6.1-build20261221 AS runc
 FROM rancher/hardened-kubernetes:v1.38.0-rke2r1-build20261218 AS kubernetes
 
 FROM scratch AS runtime-collect
