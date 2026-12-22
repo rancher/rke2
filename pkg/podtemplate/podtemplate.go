@@ -207,7 +207,10 @@ func addExtraMounts(p *v1.Pod, extraMounts []string) {
 		var ro bool
 		switch len(mount) {
 		case 2: // In the case of 2 elements, we expect this to be a traditional source:dest volume mount and should noop.
-		case 3:
+		case 3, 4:
+			if len(mount) == 4 {
+				sourceType = v1.HostPathType(mount[3])
+			}
 			switch strings.ToLower(mount[2]) {
 			case "ro":
 				ro = true
@@ -217,8 +220,6 @@ func addExtraMounts(p *v1.Pod, extraMounts []string) {
 				logrus.Errorf("Unknown mount option: %s encountered in extra mount %s for pod %s", mount[2], rawMount, p.Name)
 				continue
 			}
-		case 4:
-			sourceType = v1.HostPathType(mount[3])
 		default:
 			logrus.Errorf("Extra mount for pod %s %s was not valid", p.Name, rawMount)
 			continue
