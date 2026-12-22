@@ -60,7 +60,7 @@ check_system_registry() {
     chart_tmp=$3
 
     yaml_tmp=$(mktemp --suffix .yaml)
-    values="global.systemDefaultRegistry=my-registry,global.cattle.systemDefaultRegistry=my-registry,vCenter.clusterId=test-id,global.clusterDNS=10.43.0.10\,2001:cafe:43::a,rke2-whereabouts.enabled=true"
+    values="global.systemDefaultRegistry=my-registry,global.cattle.systemDefaultRegistry=my-registry,vCenter.clusterId=test-id,global.clusterDNS=10.43.0.10\,2001:cafe:43::a,rke2-whereabouts.enabled=true,dynamicNetworksController.enabled=true,multiNetworkPolicy.enabled=true"
     helm template test-chart --kube-version ${KUBERNETES_VERSION} --set $values $chart_tmp > $yaml_tmp;
 
     awk '$1 ~ /^image:/ {
@@ -133,8 +133,10 @@ check_airgap() {
     # validated. global.prime.enabled and blockVolumeSnapshot.enabled are no-ops
     # for charts that don't reference them; for the vsphere charts they select
     # the hardened images (and the CSI snapshotter sidecar) that build-images
-    # lists for airgap.
-    values="vCenter.clusterId=test-id,global.clusterDNS=10.43.0.10\,2001:cafe:43::a,rke2-whereabouts.enabled=true,csiController.csiResizer.enabled=true,global.prime.enabled=true,blockVolumeSnapshot.enabled=true"
+    # lists for airgap. dynamicNetworksController.enabled and
+    # multiNetworkPolicy.enabled render the optional rke2-multus add-ons so their
+    # images are validated too.
+    values="vCenter.clusterId=test-id,global.clusterDNS=10.43.0.10\,2001:cafe:43::a,rke2-whereabouts.enabled=true,dynamicNetworksController.enabled=true,multiNetworkPolicy.enabled=true,csiController.csiResizer.enabled=true,global.prime.enabled=true,blockVolumeSnapshot.enabled=true"
     helm template test-chart --kube-version ${KUBERNETES_VERSION} --set $values $chart_tmp > $yaml_tmp;
 
     chart_folder=$(mktemp -d)

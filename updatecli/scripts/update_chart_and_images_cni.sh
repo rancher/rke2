@@ -53,10 +53,9 @@ update_chart_images() {
 	      IMAGES_TAG=$(echo "${IMAGES_TAG_AWS}"$'\n'"${IMAGES_TAG_AZURE}"$'\n'"${IMAGES_TAG_GENERIC}" | sort -u)
 	      ;;
 	   "rke2-multus")
-	      IMAGES_TAG_THICK=$(helm template ${1} --repo ${HELM_REPO} --version ${2} --set thickPlugin.enabled=true --set dynamicNetworksController.enabled=true --set manifests.dhcpDaemonSet=true | yq -r '[.. | .image? | select(.)] | .[]' | sort -u)
+	      IMAGES_TAG_THICK=$(helm template ${1} --repo ${HELM_REPO} --version ${2} --set thickPlugin.enabled=true --set dynamicNetworksController.enabled=true --set multiNetworkPolicy.enabled=true --set manifests.dhcpDaemonSet=true | yq -r '[.. | .image? | select(.)] | .[]' | sort -u)
 	      IMAGES_TAG_MULTUS=$(helm template ${1} --repo ${HELM_REPO} --version ${2} --set rke2-whereabouts.enabled=true | yq -r '[.. | .image? | select(.)] | .[]' | sort -u)
-	      # prime render is needed to pick up the hardened dynamic-networks-controller image
-	      IMAGES_TAG_PRIME=$(helm template ${1} --repo ${HELM_REPO} --version ${2} --set global.prime.enabled=true --set thickPlugin.enabled=true --set dynamicNetworksController.enabled=true | yq -r '[.. | .image? | select(.)] | .[]' | sort -u)
+	      IMAGES_TAG_PRIME=$(helm template ${1} --repo ${HELM_REPO} --version ${2} --set global.prime.enabled=true --set thickPlugin.enabled=true --set dynamicNetworksController.enabled=true --set multiNetworkPolicy.enabled=true | yq -r '[.. | .image? | select(.)] | .[]' | sort -u)
 	      IMAGES_TAG=$(echo "${IMAGES_TAG_THICK}"$'\n'"${IMAGES_TAG_MULTUS}"$'\n'"${IMAGES_TAG_PRIME}" | sort -u)
 	      ;;
 	   *)
