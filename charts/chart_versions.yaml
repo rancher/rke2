@@ -12,20 +12,20 @@ charts:
     filename: /charts/rke2-calico-crd.yaml
     bootstrap: true
     package: rke2-calico-crd
-  - version: 1.50.805
+  - version: 1.50.1002
     filename: /charts/rke2-coredns.yaml
     bootstrap: true
-  - version: 4.15.122
+  - version: 4.15.123
     filename: /charts/rke2-ingress-nginx.yaml
     bootstrap: false
-  - version: 43.1.1
+  - version: 43.3.101
     filename: /charts/rke2-traefik.yaml
     bootstrap: false
-  - version: 43.1.1
+  - version: 43.3.101
     filename: /charts/rke2-traefik-crd.yaml
     bootstrap: false
     package: rke2-traefik-crd
-  - version: 3.14.10
+  - version: 3.14.12
     filename: /charts/rke2-metrics-server.yaml
     bootstrap: false
   - version: 4.3.213
@@ -39,7 +39,7 @@ charts:
   - version: 0.28.1105
     filename: /charts/rke2-flannel.yaml
     bootstrap: true
-  - version: 1.16.10
+  - version: 1.17.0
     filename: /charts/rancher-vsphere-cpi.yaml
     bootstrap: true
   - version: 3.8.1-rancher2
