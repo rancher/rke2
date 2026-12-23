@@ -16,24 +16,6 @@ fatal()
     exit 1
 }
 
-resolve_chart_version() {
-    local chart_name="$1"
-    local chart_version="${2:-}"
-
-    if [[ -n "${chart_version}" ]]; then
-        echo "${chart_version}"
-        return 0
-    fi
-
-    echo "[INFO]  no chart version provided for ${chart_name}; resolving latest from chart index" >&2
-    chart_version=$(bash ./updatecli/scripts/retrieve_chart_version.sh "${chart_name}")
-    if [[ -z "${chart_version}" ]]; then
-        fatal "failed to resolve chart version for ${chart_name}"
-    fi
-
-    echo "${chart_version}"
-}
-
 update_chart_version() {
     info "updating chart ${1} in ${CHART_VERSIONS_FILE}"
     export CHART_TARGET="/charts/${1}.yaml"
@@ -142,8 +124,12 @@ trap cleanup_chart_temp_dir EXIT
 
 : "${DRY_RUN:=false}"
 
+if [[ -z "${1:-}" || -z "${2:-}" ]]; then
+    fatal "usage: $0 <chart-name> <chart-version> [kubernetes-minor]"
+fi
+
 CHART_NAME=${1}
-CHART_VERSION=$(resolve_chart_version "${CHART_NAME}" "${2:-}")
+CHART_VERSION=${2}
 KUBERNETES_MINOR=${3:-}
 
 update_chart_version ${CHART_NAME} ${CHART_VERSION}

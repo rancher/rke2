@@ -34,9 +34,12 @@ sources:
           captureindex: 1
   vsphere-cpi:
     name: "Get vsphere-cpi chart version"
-    kind: "shell"
+    kind: "helmchart"
     spec:
-      command: bash ./updatecli/scripts/retrieve_chart_version.sh rancher-vsphere-cpi
+      url: https://rancher.github.io/rke2-charts
+      name: rancher-vsphere-cpi
+      versionfilter:
+        kind: "latest"
   vsphere-cpi-public-tag:
     name: "Get vsphere-cpi public image tag"
     kind: "shell"
