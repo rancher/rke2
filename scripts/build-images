@@ -21,7 +21,7 @@ PULL_CMD="${PULL_CMD:-echo}"
 PULL_CMD_CORE="${PULL_CMD_CORE:-docker image pull --quiet}"
 
 INGRESS_NGINX_HARDENED_TAG=v1.14.5-hardened2
-INGRESS_NGINX_PRIME_TAG=v1.15.2-prime8
+INGRESS_NGINX_PRIME_TAG=v1.15.2-prime9
 INGRESS_NGINX_IMAGES="
     ${REGISTRY}/rancher/kube-webhook-certgen:${INGRESS_NGINX_HARDENED_TAG}
     ${REGISTRY}/rancher/nginx-ingress-controller:${INGRESS_NGINX_HARDENED_TAG}"
@@ -45,18 +45,18 @@ fi
 
 xargs -n1 -t $PULL_CMD_CORE << EOF >> $BUILD_DIR/images-core.txt
     ${REGISTRY}/rancher/hardened-kubernetes:${KUBERNETES_IMAGE_TAG}
-    ${REGISTRY}/rancher/hardened-coredns:v1.14.7-build20261208
-    ${REGISTRY}/rancher/hardened-cluster-autoscaler:v1.11.0-build20261208
-    ${REGISTRY}/rancher/hardened-dns-node-cache:1.27.2-r2-build20261208
+    ${REGISTRY}/rancher/hardened-coredns:v1.14.7-build20261211
+    ${REGISTRY}/rancher/hardened-cluster-autoscaler:v1.11.0-build20261222
+    ${REGISTRY}/rancher/hardened-dns-node-cache:1.27.2-r2-build20261211
     ${REGISTRY}/rancher/hardened-etcd:${ETCD_IMAGE_TAG}
-    ${REGISTRY}/rancher/hardened-k8s-metrics-server:v0.9.1-build20261208
-    ${REGISTRY}/rancher/hardened-addon-resizer:1.8.24-build20261208
+    ${REGISTRY}/rancher/hardened-k8s-metrics-server:v0.9.2-build20261218
+    ${REGISTRY}/rancher/hardened-addon-resizer:1.8.24-build20261211
     ${REGISTRY}/rancher/klipper-helm:${KLIPPERHELM_VERSION}
     ${REGISTRY}/rancher/klipper-lb:${KLIPPERLB_VERSION}
     ${REGISTRY}/rancher/mirrored-pause:${PAUSE_VERSION}
     ${REGISTRY}/rancher/rke2-cloud-provider:${CCM_VERSION}
     ${REGISTRY}/rancher/hardened-snapshot-controller:v8.7.1-build20261208
-    ${REGISTRY}/rancher/hardened-traefik:v3.8.1-build20261209
+    ${REGISTRY}/rancher/hardened-traefik:v3.8.1-build20261217
 EOF
 
 xargs -n1 -t $PULL_CMD << EOF > $BUILD_DIR/images-ingress-nginx.txt
@@ -112,7 +112,7 @@ if [ "${GOARCH}" != "arm64" ]; then
 
     if [ "${REGISTRY}" != "docker.io" ]; then
 xargs -n1 -t $PULL_CMD << EOF > $BUILD_DIR/images-vsphere.txt
-    ${REGISTRY}/rancher/hardened-cloud-provider-vsphere:v1.36.0-build20261208
+    ${REGISTRY}/rancher/hardened-cloud-provider-vsphere:v1.36.0-build20261211
     ${REGISTRY}/rancher/hardened-vsphere-csi-driver:v3.8.1-build20261208
     ${REGISTRY}/rancher/hardened-vsphere-csi-syncer:v3.8.1-build20261208
     ${REGISTRY}/rancher/hardened-csi-node-driver-registrar:v2.14.0-build20261208
