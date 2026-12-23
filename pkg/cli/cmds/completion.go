@@ -102,20 +102,20 @@ func isCtrSet(ctr bool) string {
 }
 
 func Bash(ctx *cli.Context) error {
-	completetionScript := genCompletionScript(bashScript, ctx.Bool("kubectl"), ctx.Bool("crictl"), ctx.Bool("ctr"))
+	completionScript := genCompletionScript(bashScript, ctx.Bool("kubectl"), ctx.Bool("crictl"), ctx.Bool("ctr"))
 	if ctx.Bool("i") {
 		return writeToRC("bash", "/.bashrc", ctx.Bool("kubectl"), ctx.Bool("crictl"), ctx.Bool("ctr"))
 	}
-	fmt.Println(completetionScript)
+	fmt.Println(completionScript)
 	return nil
 }
 
 func Zsh(ctx *cli.Context) error {
-	completetionScript := genCompletionScript(zshScript, ctx.Bool("kubectl"), ctx.Bool("crictl"), ctx.Bool("ctr"))
+	completionScript := genCompletionScript(zshScript, ctx.Bool("kubectl"), ctx.Bool("crictl"), ctx.Bool("ctr"))
 	if ctx.Bool("i") {
 		return writeToRC("zsh", "/.zshrc", ctx.Bool("kubectl"), ctx.Bool("crictl"), ctx.Bool("ctr"))
 	}
-	fmt.Println(completetionScript)
+	fmt.Println(completionScript)
 	return nil
 }
 
