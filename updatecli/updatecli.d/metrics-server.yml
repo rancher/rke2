@@ -48,8 +48,9 @@ targets:
     scmid: "rke2"
     sourceid: chart
     spec:
+      engine: yamlpath
       file: charts/chart_versions.yaml
-      key: '$.charts[8].version'
+      key: "$.charts[?(@.filename == '/charts/rke2-metrics-server.yaml')].version"
   metricsServerImage:
     name: 'Bump hardened-k8s-metrics-server to {{ source "metricsServerImage" }}'
     kind: "file"

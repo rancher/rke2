@@ -22,10 +22,10 @@ charts:
     filename: /charts/rke2-traefik-crd.yaml
     bootstrap: false
     package: rke2-traefik-crd
-  - version: 3.14.10
+  - version: 3.14.13
     filename: /charts/rke2-metrics-server.yaml
     bootstrap: false
-  - version: 3.14.12
+  - version: 4.3.213
     filename: /charts/rke2-multus.yaml
     bootstrap: false
   - version: 4.3.213
