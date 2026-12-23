@@ -247,7 +247,6 @@ func (p *PEBinaryConfig) KubeProxy(ctx context.Context, args []string) error {
 
 	if err := hcn.DSRSupported(); err == nil {
 		logrus.Infof("WinDSR support is enabled")
-		extraArgs["feature-gates"] = addFeatureGate(extraArgs["feature-gates"], "WinDSR=true")
 		extraArgs["enable-dsr"] = "true"
 	}
 
