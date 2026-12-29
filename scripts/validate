@@ -36,10 +36,18 @@ function check_win_binaries() {
     fi
 
     FLANNEL_WINDOWS_VERSION=$(grep 'ENV FLANNEL_VERSION=' Dockerfile.windows | cut -d '=' -f 2- | grep -oE "v([0-9]+)\.([0-9]+)\.([0-9]+)")
-    FLANNEL_LINUX_VERSION=$(yq '.charts[] | select(.filename == "/charts/rke2-flannel.yaml").version' charts/chart_versions.yaml | cut -d ',' -f 1- | sed 's/..$//')
-    FLANNEL_LINUX_VERSION="v${FLANNEL_LINUX_VERSION#v}"
-    if [ ! "$FLANNEL_WINDOWS_VERSION" = "$FLANNEL_LINUX_VERSION" ]; then
-        fatal "Flanneld windows binary version [$FLANNEL_WINDOWS_VERSION] does not match Flanneld chart version [$FLANNEL_LINUX_VERSION]"
+    FLANNEL_LINUX_VERSION=$(awk '
+        /images-flannel\.txt/ { in_flannel = 1; next }
+        in_flannel && $1 == "EOF" { exit }
+        in_flannel && match($0, /hardened-flannel:v[0-9]+\.[0-9]+\.[0-9]+/) {
+            version = substr($0, RSTART, RLENGTH)
+            sub(/.*:/, "", version)
+            print version
+            exit
+        }
+    ' scripts/build-images)
+    if [ -z "$FLANNEL_WINDOWS_VERSION" ] || [ "$FLANNEL_WINDOWS_VERSION" != "$FLANNEL_LINUX_VERSION" ]; then
+        fatal "Flanneld windows binary version [$FLANNEL_WINDOWS_VERSION] does not match Flanneld Linux image version [$FLANNEL_LINUX_VERSION]"
     fi
 }
 
