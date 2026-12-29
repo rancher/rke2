@@ -51,7 +51,7 @@ STATIC_FLAGS='-extldflags "-static"'
 GO_LDFLAGS="${STATIC_FLAGS} ${EXTRA_LDFLAGS}"
 echo ${DEBUG_GO_GCFLAGS}
 
-# Sycned with kine
+# Synced with kine
 # https://github.com/k3s-io/kine/blob/v0.17.4/scripts/build#L31-L32
 SQLITE_TAGS="sqlite_unlock_notify sqlite_vtable sqlite_stat4 sqlite_preupdate_hook sqlite_math_functions sqlite_dbstat sqlite_column_metadata"
 SQLITE_CGO_CFLAGS="
