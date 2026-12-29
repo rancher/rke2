@@ -50,8 +50,9 @@ targets:
     scmid: "rke2"
     sourceid: chart
     spec:
+      engine: yamlpath
       file: charts/chart_versions.yaml
-      key: '$.charts[4].version'
+      key: "$.charts[?(@.filename == '/charts/rke2-coredns.yaml')].version"
   corednsImage:
     name: 'Bump hardened-coredns to {{ source "corednsImage" }}'
     kind: "file"
