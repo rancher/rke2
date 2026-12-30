@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+set -eo pipefail
+
+cd "$(dirname "$0")/.."
+export GOTOOLCHAIN=local
+source ./scripts/version.sh
+set +x
+
+fatal() {
+    echo "[ERROR] $*" >&2
+    exit 1
+}
+
+go_build_info() {
+    go version -m -json "$1"
+}
+
+go_version() {
+    jq -er '.GoVersion | select(startswith("go")) | split(" X:")[0]'
+}
+
+supervisor="dist/artifacts/${RELEASE}"
+supervisor_info=$(go_build_info "$supervisor")
+supervisor_go=$(go_version <<< "$supervisor_info")
+
+tmp_dir=$(mktemp -d)
+container=
+cleanup() {
+    if [[ -n "$container" ]]; then
+        docker rm "$container" >/dev/null || true
+    fi
+    rm -rf "$tmp_dir"
+}
+trap cleanup EXIT
+
+check_image() {
+    local image=$1 bin_dir=$2
+    shift 2
+    local component binary component_go reported_version
+    local -a version_args
+    for component in "$@"; do
+        version_args=(--version)
+        if [[ "$component" == kubectl ]]; then
+            version_args=(version --client -o json)
+        fi
+        container=$(docker create --pull never --network none --platform "linux/${GOARCH}" \
+            --entrypoint "$bin_dir/$component" "$image" "${version_args[@]}")
+        binary="$tmp_dir/$component"
+        docker cp -L "$container:$bin_dir/$component" "$binary"
+        component_go=$(go_build_info "$binary" | go_version)
+        [[ "$component_go" == "$supervisor_go" ]] ||
+            fatal "$image $component was built with $component_go; $supervisor was built with $supervisor_go"
+
+        reported_version=$(docker start -a "$container")
+        if [[ "$component" == kubectl ]]; then
+            reported_version=$(jq -er '.clientVersion.gitVersion' <<< "$reported_version")
+        else
+            reported_version=${reported_version#Kubernetes }
+        fi
+        [[ "${reported_version%%+*}" == "$KUBERNETES_VERSION" ]] ||
+            fatal "$image $component reports $reported_version; expected Kubernetes $KUBERNETES_VERSION"
+        docker rm "$container" >/dev/null
+        container=
+    done
+}
+
+check_image "${REGISTRY}/${REPO}/${PROG}-runtime:${DOCKERIZED_VERSION}" /bin kubectl kubelet
+check_image "${REGISTRY}/rancher/hardened-kubernetes:${KUBERNETES_IMAGE_TAG}" /usr/local/bin \
+    kube-apiserver kube-controller-manager kube-scheduler kube-proxy
+
+# Kubernetes and its staging modules track the Kubernetes release. The other
+# k8s.io dependencies below have their own release schedules.
+jq -e 'any(.Deps[]; .Path == "k8s.io/kubernetes")' <<< "$supervisor_info" >/dev/null ||
+    fatal "$supervisor has no k8s.io/kubernetes dependency in its Go build info"
+modules=$(jq -r '.Deps[]
+    | select(.Path | startswith("k8s.io/"))
+    | select(.Path as $path
+        | ["k8s.io/klog/v2", "k8s.io/kube-openapi", "k8s.io/system-validators", "k8s.io/utils"]
+        | index($path) | not)
+    | [.Path, ((.Replace // .).Version // "")] | @tsv' <<< "$supervisor_info")
+while IFS=$'\t' read -r module version; do
+    # K3s fork tags use v1 while upstream staging tags use v0.
+    upstream_version=${version%%+*}
+    if [[ "$upstream_version" =~ ^(.+)-k3s[0-9]+$ ]]; then
+        upstream_version=${BASH_REMATCH[1]}
+    fi
+    if [[ "$module" != k8s.io/kubernetes && "$upstream_version" == v0.* ]]; then
+        upstream_version="v1.${upstream_version#v0.}"
+    fi
+    [[ "$upstream_version" == "$KUBERNETES_VERSION" ]] ||
+        fatal "$supervisor uses $module ${version:-without a version}; expected Kubernetes $KUBERNETES_VERSION"
+done <<< "$modules"
+
+echo "[INFO] $supervisor and packaged Linux Kubernetes binaries match Go $supervisor_go and Kubernetes $KUBERNETES_VERSION"
