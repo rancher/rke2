@@ -86,159 +86,180 @@ function Invoke-HNSRequest {
     $hnsApi = Get-VmComputeNativeMethods
     $hnsApi::HNSCall($Method, $hnsPath, "$Data", [ref]$response)
 
-    $output = @()
     if ($response) {
-        try {
-            $output = ($response | ConvertFrom-Json)
-            if ($output.Error) {
-                Write-LogError $output;
-            }
-            else {
-                $output = $output.Output;
-            }
+        $output = $response | ConvertFrom-Json
+        if ($output.PSObject.Properties['Error'] -and $output.Error) {
+            throw $output.Error
         }
-        catch {
-            Write-LogError $_.
-        }
+        if ($output.PSObject.Properties['Output']) { return $output.Output }
     }
-
-    return $output;
 }
 
-# cleanup
-Write-Host "Beginning the uninstall process"
+function Invoke-Cleanup($Item, [scriptblock]$Action) {
+    try {
+        & $Action
+    } catch {
+        $failures.Add("$Item - $($_.Exception.Message)")
+    }
+}
 
-function Stop-Processes () {
-    $ProcessNames = @('rke2', 'kube-proxy', 'kubelet', 'containerd', 'wins', 'calico-node', 'flanneld')
+function Stop-Processes($ProcessNames = @('rke2', 'kube-proxy', 'kubelet', 'containerd', 'wins', 'calico-node', 'flanneld')) {
     foreach ($ProcessName in $ProcessNames) {
-        Write-LogInfo "Checking if $ProcessName process exists"
-        if ((Get-Process -Name $ProcessName -ErrorAction SilentlyContinue)) {
-            Write-LogInfo "$ProcessName process found, stopping now"
-            if ($Confirm -eq $false) {
-                Stop-Process -Name $ProcessName -Force -Confirm:$false
-            } else {
-                Stop-Process -Name $ProcessName
-            }
-            while (-Not(Get-Process -Name $ProcessName).HasExited) {
-                Write-LogInfo "Waiting for $ProcessName process to stop"
-                Start-Sleep -s 5
+        Invoke-Cleanup "Stop process $ProcessName" {
+            foreach ($process in (Get-Process -Name $ProcessName -ErrorAction SilentlyContinue)) {
+                Invoke-Cleanup "Stop process $ProcessName (PID $($process.Id))" {
+                    Write-LogInfo "Stopping $ProcessName"
+                    if ($Confirm) {
+                        Stop-Process -InputObject $process
+                    } else {
+                        Stop-Process -InputObject $process -Force -Confirm:$false
+                    }
+                    if (-not $process.WaitForExit(30000)) {
+                        throw "Timed out waiting for exit"
+                    }
+                }
             }
         }
     }
 }
 
-# clean up firewall rules
-Get-NetFirewallRule -PolicyStore ActiveStore -Name "rke2*" -ErrorAction Ignore | ForEach-Object {
-    Write-LogInfo "Cleaning up firewall rule $($_.Name) ..."
-    $_ | Remove-NetFirewallRule -ErrorAction Ignore | Out-Null
+function Remove-FirewallRules {
+    Get-NetFirewallRule -PolicyStore ActiveStore -Name "rke2*" -ErrorAction Ignore | ForEach-Object {
+        $rule = $_
+        Invoke-Cleanup "Remove firewall rule $($rule.Name)" {
+            $rule | Remove-NetFirewallRule | Out-Null
+        }
+    }
 }
 
-function Invoke-CleanServices () {
-    $ServiceNames = @('rke2', 'wins')
-    # clean up wins and rke2 service
-    foreach ($ServiceName in $ServiceNames) {
-        Write-LogInfo "Checking if $ServiceName service exists"
-        if ((Get-Service -Name $ServiceName -ErrorAction SilentlyContinue)) {
-            Write-LogInfo "$ServiceName service found, stopping now"
-            if ($Confirm -eq $false) {
-	           Start-Sleep -s 1
-               Stop-Service -Name $ServiceName -Force -Confirm:$false
+function Invoke-CleanServices {
+    foreach ($ServiceName in @('rke2', 'wins')) {
+        Invoke-Cleanup "Clean service $ServiceName" {
+            $service = Get-Service -Name $ServiceName -ErrorAction SilentlyContinue
+            if (-not $service) { return }
+
+            if ($service.Status -ne 'Stopped') {
+                Write-LogInfo "Stopping $ServiceName service"
+                if ($service.Status -ne 'StopPending') {
+                    if ($Confirm) {
+                        Stop-Service -Name $ServiceName
+                    } else {
+                        Stop-Service -Name $ServiceName -Force -Confirm:$false
+                    }
+                }
+                $service.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(30))
+            }
+            Write-LogInfo "Removing $ServiceName service"
+            if ($PSVersionTable.PSVersion.Major -ge 6) {
+                Remove-Service -Name $ServiceName
             } else {
-               Stop-Service -Name $ServiceName
-            }
-            while ((Get-Service -Name $ServiceName).Status -ne 'Stopped') {
-                Write-LogInfo "Waiting for $ServiceName service to stop"
-                Start-Sleep -s 5
-            }
-            Write-LogInfo "$ServiceName service has stopped. Removing the $ServiceName service ..."
-            if (($PSVersionTable.PSVersion.Major) -ge 6) {
-                Remove-Service $ServiceName
-            }
-            else {
                 sc.exe delete $ServiceName
+                if ($LASTEXITCODE -ne 0) { throw "sc.exe delete exited with $LASTEXITCODE" }
             }
         }
     }
 }
 
 function Reset-HNS () {
-    try {
+    Invoke-Cleanup "HNS networks" {
         Get-HnsNetwork | Where-Object { $_.Name -eq 'Calico' -or $_.Name -eq 'vxlan0' -or $_.Name -eq 'nat' -or $_.Name -eq 'External' -or $_.Name -eq 'flannel.4096' } | Select-Object Name, ID | ForEach-Object {
             Write-LogInfo "Cleaning up HnsNetwork $($_.Name) ..."
-            hnsdiag delete networks $($_.ID)
-        }
-
-        Invoke-HNSRequest -Method "GET" -Type "policylists" | Where-Object { -not [string]::IsNullOrEmpty($_.Id) } | ForEach-Object {
-            Write-LogInfo "Cleaning up HNSPolicyList $($_.ID) ..."
-            Invoke-HNSRequest -Method "DELETE" -Type "policylists" -Id ($_.ID)
-        }
-
-        Get-HnsEndpoint  | Select-Object Name, ID | ForEach-Object {
-            Write-LogInfo "Cleaning up HnsEndpoint $($_.Name) ..."
-            hnsdiag delete endpoints $($_.ID)
-        }
-    
-        Get-HnsNamespace  | Select-Object ID | ForEach-Object {
-            Write-LogInfo "Cleaning up HnsEndpoint $($_.ID) ..."
-            hnsdiag delete namespace $($_.ID)
+            $id = $_.ID
+            Invoke-Cleanup "Delete HNS networks $id" {
+                hnsdiag delete networks $id
+                if ($LASTEXITCODE -ne 0) { throw "hnsdiag exited with $LASTEXITCODE" }
+            }
         }
     }
-    catch {
-        Write-LogWarn "Could not clean: $($_)"
-    }   
+    Invoke-Cleanup "HNS policies" {
+        Invoke-HNSRequest -Method "GET" -Type "policylists" | Where-Object { -not [string]::IsNullOrEmpty($_.Id) } | ForEach-Object {
+            Write-LogInfo "Cleaning up HNSPolicyList $($_.ID) ..."
+            $id = $_.ID
+            Invoke-Cleanup "Delete HNS policy $id" {
+                Invoke-HNSRequest -Method "DELETE" -Type "policylists" -Id $id
+            }
+        }
+    }
+    Invoke-Cleanup "HNS endpoints" {
+        Get-HnsEndpoint  | Select-Object Name, ID | ForEach-Object {
+            Write-LogInfo "Cleaning up HnsEndpoint $($_.Name) ..."
+            $id = $_.ID
+            Invoke-Cleanup "Delete HNS endpoints $id" {
+                hnsdiag delete endpoints $id
+                if ($LASTEXITCODE -ne 0) { throw "hnsdiag exited with $LASTEXITCODE" }
+            }
+        }
+    }
+    Invoke-Cleanup "HNS namespaces" {
+        Get-HnsNamespace  | Select-Object ID | ForEach-Object {
+            Write-LogInfo "Cleaning up HnsEndpoint $($_.ID) ..."
+            $id = $_.ID
+            Invoke-Cleanup "Delete HNS namespace $id" {
+                hnsdiag delete namespace $id
+                if ($LASTEXITCODE -ne 0) { throw "hnsdiag exited with $LASTEXITCODE" }
+            }
+        }
+    }
 }
 
 # clean up data
-function Remove-Data () {
+function Get-CustomDirectories {
+    @($env:CATTLE_AGENT_BIN_PREFIX, $env:CATTLE_AGENT_VAR_DIR, $env:CATTLE_AGENT_CONFIG_DIR)
+}
+
+function Remove-Data {
     $cleanDirs = @("c:/usr", "c:/etc", "c:/run", "c:/var")
-    foreach ($dir in $cleanDirs) {
-        Write-LogInfo "Cleaning $dir..."
-        if (Test-Path $dir) {
-            $symLinkCheck = "Get-ChildItem -Path $dir -Recurse -Attributes ReparsePoint"
-            if ($symLinkCheck) {
-                Get-ChildItem -Path $dir -Recurse -Attributes ReparsePoint | ForEach-Object { $_.Delete() }
-            }
-            Remove-Item -Path $dir -Recurse -Force -ErrorAction SilentlyContinue
+    foreach ($path in (Get-CustomDirectories)) {
+        if (-not $path) { continue }
+        # Never truncate an absolute path to a drive or expand wildcards.
+        if ($path.TrimEnd([char[]]' .\/') -match '^[a-z]:$' -or
+            $path -notmatch '^[a-z]:[\\/][^\\/]' -or $path -match '(^|[\\/])\.{1,2}([\\/]|$)') {
+            $failures.Add("Skipped unsafe custom path $path")
+            continue
         }
-        else {
-            Write-LogInfo "$dir is empty, moving on"
-        }
+        $cleanDirs += $path
     }
-    $cleanCustomDirs = @("$env:CATTLE_AGENT_BIN_PREFIX", "$env:CATTLE_AGENT_VAR_DIR", "$env:CATTLE_AGENT_CONFIG_DIR")
-    if ($cleanCustomDirs) {
-        $ErrorActionPreference = 'SilentlyContinue'
-        foreach ($dirs in $cleanCustomDirs) {
-            if ($dirs.Contains("/")) {
-                $dirs = $dirs -Replace "/", "\"
+    foreach ($dir in $cleanDirs) {
+        Invoke-Cleanup "Remove directory $dir" {
+            if (-not (Test-Path -LiteralPath $dir)) { return }
+            Write-LogInfo "Cleaning $dir..."
+            Get-ChildItem -LiteralPath $dir -Recurse -Attributes ReparsePoint | ForEach-Object {
+                $link = $_
+                Invoke-Cleanup "Remove link $($link.FullName)" { $link.Delete() }
             }
-            $dirs = $dirs.Substring(0, $dirs.IndexOf('\'))
-            Write-LogInfo "Cleaning $dirs..."
-            if (Test-Path $dirs) {
-                $symLinkCheck = "Get-ChildItem -Path $dirs -Recurse -Attributes ReparsePoint"
-                if ($symLinkCheck) {
-                    Get-ChildItem -Path $dirs -Recurse -Attributes ReparsePoint | ForEach-Object { $_.Delete() }
-                }
-                Remove-Item -Path $dirs -Recurse -Force -ErrorAction SilentlyContinue
-            }
-            else {
-                Write-LogInfo "$dirs is empty, moving on"
-            }
+            Remove-Directory $dir
         }
     }
 }
 
-function Remove-TempData () {
-    Write-LogInfo "Cleaning Temp Install Directory..."
-    if (Test-Path -Path C:\Users\Administrator\AppData\Local\Temp\rke2-install) {
-        Remove-Item -Force -Recurse C:\Users\Administrator\AppData\Local\Temp\rke2-install | Out-Null
+function Remove-Directory($Directory) {
+    # Collect non-terminating errors so locked siblings do not interrupt recursion.
+    $errors = @()
+    try {
+        Remove-Item -LiteralPath $Directory -Recurse -Force -ErrorAction SilentlyContinue -ErrorVariable errors
+    } catch {
+        $target = if ($_.TargetObject -and $_.TargetObject -ne $_.Exception.Message) { " [$($_.TargetObject)]" }
+        $failures.Add("Remove $Directory$target - $($_.Exception.Message)")
+        return
+    }
+    foreach ($failure in $errors) {
+        $message = "Remove $Directory [$($failure.TargetObject)] - $($failure.Exception.Message)"
+        if (-not $failures.Contains($message)) { $failures.Add($message) }
+    }
+}
+
+function Remove-TempData {
+    $tempDir = 'C:\Users\Administrator\AppData\Local\Temp\rke2-install'
+    if (Test-Path -LiteralPath $tempDir) {
+        Remove-Directory $tempDir
     }
 }
 
 function Reset-Environment () {
     $customVars = @('CATTLE_AGENT_BINARY_URL', 'CATTLE_AGENT_CONFIG_DIR', 'CATTLE_AGENT_BIN_PREFIX', 'CATTLE_AGENT_LOGLEVEL', 'CATTLE_AGENT_VAR_DIR', 'CATTLE_CA_CHECKSUM', 'CATTLE_ID', 'CATTLE_LABELS', 'CATTLE_PRESERVE_WORKDIR', 'CATTLE_REMOTE_ENABLED', 'CATTLE_RKE2_VERSION', 'CATTLE_ROLE_CONTROLPLANE', 'CATTLE_ROLE_ETCD', 'CATTLE_ROLE_WORKER', 'CATTLE_SERVER', 'CATTLE_SERVER_CHECKSUM', 'CATTLE_TOKEN', 'RANCHER_CERT', 'RKE2_RESOLV_CONF', 'RKE2_PATH' )
     Write-LogInfo "Cleaning RKE2 Environment Variables"
-    try {
-        ForEach ($v in $customVars) {
+    foreach ($v in $customVars) {
+        Invoke-Cleanup "Reset variable $v" {
             if ([Environment]::GetEnvironmentVariable($v, "Process")) {
                 Write-LogInfo "Cleaning $v"
                 [Environment]::SetEnvironmentVariable($v, $null, "Process")
@@ -249,16 +270,13 @@ function Reset-Environment () {
             }
         }
     }
-    catch {
-        Write-LogWarn "Could not reset environment variables: $($_)"
-    }
 }
 
 function Reset-MachineEnvironment () {
     $customMachineVars = @('CATTLE_AGENT_VAR_DIR', 'CATTLE_AGENT_CONFIG_DIR', 'CATTLE_AGENT_BIN_PREFIX')
     Write-LogInfo "Cleaning RKE2 Machine Environment Variables"
-    try {
-        ForEach ($v in $customMachineVars) {
+    foreach ($v in $customMachineVars) {
+        Invoke-Cleanup "Reset variable $v" {
             if ([Environment]::GetEnvironmentVariable($v, "Machine")) {
                 Write-LogInfo "Cleaning $v"
                 [Environment]::SetEnvironmentVariable($v, $null, "Machine")
@@ -269,39 +287,33 @@ function Reset-MachineEnvironment () {
             }
         }
     }
-    catch {
-        Write-LogWarn "Could not reset machine environment variable: $($_)"
-    }
 }
 
 function Remove-Containerd () {
     $CONTAINERD_ADDRESS = "\\.\\pipe\\containerd-containerd"
-    crictl config --set runtime-endpoint="npipe:$CONTAINERD_ADDRESS"
+    Invoke-Cleanup "Configure crictl" {
+        crictl config --set runtime-endpoint="npipe:$CONTAINERD_ADDRESS"
+        if ($LASTEXITCODE -ne 0) { throw "crictl exited with $LASTEXITCODE" }
+    }
     function Invoke-Ctr {
         param (
             [parameter()]
-            [string]
+            [string[]]
             $cmd
         )
-        $baseCommand = "ctr -a $CONTAINERD_ADDRESS"
-        Invoke-Expression -Command "$(-join $baseCommand,$cmd)"
+        ctr -a $CONTAINERD_ADDRESS @cmd
+        if ($LASTEXITCODE -ne 0) {
+            $message = "ctr $cmd exited with $LASTEXITCODE"
+            if (-not $failures.Contains($message)) { $failures.Add($message) }
+        }
     }
 
-    if (ctr) {
+    if (Test-Command ctr) {
         # We create a lockfile to prevent rke2 service from starting kubelet again
-        Create-Lockfile
-        if ($Confirm -eq $false) {
-            Stop-Process -Name "kubelet" -Force -Confirm:$false
-        } else {
-            Stop-Process -Name "kubelet"
-        }
-        while (-Not(Get-Process -Name "kubelet").HasExited) {
-            Write-LogInfo "Waiting for kubelet process to stop"
-            Start-Sleep -s 5
-        }
+        Invoke-Cleanup "Create uninstall lock" { Create-Lockfile }
+        Stop-Processes -ProcessNames @('kubelet')
         $namespaces = $(Find-Namespaces)
         if (-Not($namespaces)) {
-            $ErrorActionPreference = 'SilentlyContinue'
             $namespaces = @('default', 'cattle-system', 'kube-system', 'fleet-default', 'calico-system')
             Write-LogInfo "Could not find containerd namespaces, will use default list instead:`r`n$namespaces"
         }
@@ -341,7 +353,8 @@ function Remove-Containerd () {
                 }
             # if there are still namespaces and timeout was reached
             } elseif ($namespaces -and (Get-Date) -ge $endTime) {
-                Write-Output "Warning! Not all resources in containerd namespace $ns were able to be removed. " `
+                $failures.Add("Containerd namespaces remaining: $namespaces")
+                Write-Output "Warning! Resources remain in containerd namespaces: $namespaces. " `
                 "The uninstallation script might not be able to remove all files under $RKE2_DATA_DIR"
                 break
             # if there are no namespaces
@@ -365,34 +378,34 @@ function Remove-Containerd () {
     }
     else {
         Write-LogError "PATH is misconfigured or ctr is missing from PATH"
-        Write-LogWarn "Cannot clean up containerd resources"
+        $failures.Add("Cannot clean up containerd resources without ctr")
     }
 }
 
 function Find-Namespaces () {
-    Invoke-Ctr -cmd "namespace list -q"
+    Invoke-Ctr -cmd @('namespace', 'list', '-q')
 }
 
 function Find-ContainersInNamespace() {
     $namespace = $args[0]
-    Invoke-Ctr -cmd "-n $namespace container list -q"
+    Invoke-Ctr -cmd @('-n', $namespace, 'container', 'list', '-q')
 }
 
 function Find-Tasks() {
     $namespace = $args[0]
-    Invoke-Ctr -cmd "-n $namespace task list -q"
+    Invoke-Ctr -cmd @('-n', $namespace, 'task', 'list', '-q')
 }
 
 function Find-Images() {
     $namespace = $args[0]
-    Invoke-Ctr -cmd "-n $namespace image list -q"
+    Invoke-Ctr -cmd @('-n', $namespace, 'image', 'list', '-q')
 }
 
 # The snapshots list does not have option "-q" to list only the keys
 function Find-Snapshots() {
     $namespace = $args[0]
     # We skip the first line which is the header KEY
-    Invoke-Ctr -cmd "-n $namespace snapshot list" | Select-Object -Skip 1 | ForEach-Object {
+    Invoke-Ctr -cmd @('-n', $namespace, 'snapshot', 'list') | Select-Object -Skip 1 | ForEach-Object {
         ($_ -split '\s+')[0]
     }
 }
@@ -400,30 +413,30 @@ function Find-Snapshots() {
 function Remove-Image() {
     $namespace = $args[0]
     $image = $args[1]
-    Invoke-Ctr -cmd "-n $namespace image rm $image"
+    Invoke-Ctr -cmd @('-n', $namespace, 'image', 'rm', $image)
 }
 
 function Remove-Task() {
     $namespace = $args[0]
     $task = $args[1]
-    Invoke-Ctr -cmd "-n $namespace task delete --force $task"
+    Invoke-Ctr -cmd @('-n', $namespace, 'task', 'delete', '--force', $task)
 }
 
 function Remove-Container() {
     $namespace = $args[0]
     $container = $args[1]
-    Invoke-Ctr -cmd "-n $namespace container delete $container"
+    Invoke-Ctr -cmd @('-n', $namespace, 'container', 'delete', $container)
 }
 
 function Remove-Namespace() {
     $namespace = $args[0]
-    Invoke-Ctr -cmd "namespace remove $namespace"
+    Invoke-Ctr -cmd @('namespace', 'remove', $namespace)
 }
 
 function Remove-Snapshot() {
     $namespace = $args[0]
     $snapshot = $args[1]
-    Invoke-Ctr -cmd "-n $namespace snapshot delete $snapshot"
+    Invoke-Ctr -cmd @('-n', $namespace, 'snapshot', 'delete', $snapshot)
 }
 
 function Create-Lockfile() {
@@ -445,18 +458,26 @@ function Create-Lockfile() {
 }
 
 function Invoke-Rke2Uninstall () {
-    $env:PATH += ";$env:CATTLE_AGENT_BIN_PREFIX/bin/;$RKE2_DATA_DIR/bin"
-    Remove-Containerd
-    Stop-Processes
-    Invoke-CleanServices
-    Remove-Data
-    Remove-TempData
-    Reset-Environment
-    Reset-MachineEnvironment
+    $failures = New-Object 'System.Collections.Generic.List[string]'
+    Write-Host "Beginning the uninstall process"
+    Invoke-Cleanup "Firewall" { Remove-FirewallRules }
+    Invoke-Cleanup "Containerd" { Remove-Containerd }
+    Invoke-Cleanup "Processes" { Stop-Processes }
+    Invoke-Cleanup "Services" { Invoke-CleanServices }
+    Invoke-Cleanup "Data" { Remove-Data }
+    Invoke-Cleanup "Temporary install directory" { Remove-TempData }
+    Invoke-Cleanup "Environment" { Reset-Environment }
+    Invoke-Cleanup "Machine environment" { Reset-MachineEnvironment }
     Write-LogInfo "HNS will be cleaned next, temporary network disruption may occur. HNS cleanup is the final step."
-    Reset-HNS
-    Write-LogInfo "Finished!"
+    Invoke-Cleanup "HNS" { Reset-HNS }
+    if ($failures.Count) {
+        Write-LogWarn "Finished with cleanup failures. Check these items manually:"
+        foreach ($failure in $failures) { Write-LogWarn $failure }
+    } else {
+        Write-LogInfo "Finished!"
+    }
 }
 
+$env:PATH += ";$env:CATTLE_AGENT_BIN_PREFIX/bin/;$RKE2_DATA_DIR/bin"
 Invoke-Rke2Uninstall
 exit 0
